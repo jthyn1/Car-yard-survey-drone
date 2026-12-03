@@ -25,10 +25,12 @@ Tool: Claude Code (Claude Opus 5.5), used as a pair programmer in a step-by-step
 | 2026-12-02 | Status models + audit log | `app/status.py`, `app/audit.py`, 11 tests | Accepted after my line-by-line review (A2 Section 8.7). I identified that deleting the *last* audit entry is not detected (recorded as a limitation) | 11 tests pass in Docker |
 | 2026-12-02 | Publication (A9) | `app/publication.py`, inventory table, public view, E-01 tests | Accepted after my line-by-line review (A2 Section 8.7 requires it for the publication gate) | 20 tests pass in Docker |
 | 2026-12-02 | Ingest (A3) + Capture Simulator | `app/ingest.py`, Edge API routes in `app/main.py`, `simulator/sim.py`, 11 E-03 tests | Accepted after my line-by-line review (device-key check counts as an access rule under A2 Section 8.7). The AI's first run failed (8 tests) because it forgot the `upload` and `frame` tables; fixed and re-run | 31 tests pass in Docker |
+| 2026-12-02 | Test images | Searched Wikimedia Commons by API, kept only CC0 / CC BY / CC BY-SA / public-domain files, downloaded 19 images, wrote `dataset/data-register.md` from the Commons license metadata | Pending my review | AI checked a contact sheet against the file titles |
 
 ## 3. Known limitations (running list)
 
 - The audit hash chain detects edited or deleted entries, but not removal of the newest entries (truncation). Fixing this needs an anchor stored outside the database.
+- Only one test image (P01) contains faces, and they are small, so the face-redaction evidence is thin.
 - Raw frames in staging are not encrypted at rest (CTL-04 is a deployment setting, not implemented in the prototype).
 - LLM confidence scores are not calibrated probabilities (CH-09).
 - Public dataset images are ground-level photos of intact cars, not low-altitude photos of salvage vehicles, so prototype accuracy does not predict field accuracy (A2 RK-02, RK-10).
