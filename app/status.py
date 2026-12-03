@@ -20,6 +20,12 @@ class Visibility(StrEnum):
     REMOVED = "removed"
 
 
+class Basis(StrEnum):
+    HUMAN_APPROVED = "human-approved"
+    HUMAN_CORRECTED = "human-corrected"
+    AUTO_PUBLISHED = "auto-published"  # reserved: refused in REVIEW_ALL
+
+
 # Figure 6. RECOGNIZED -> AUTO_PUBLISHED is left out on purpose (CH-04).
 CANDIDATE_TRANSITIONS = {
     CandidateStatus.PREPARED: {CandidateStatus.RECOGNIZED, CandidateStatus.RECOGNITION_ERROR},

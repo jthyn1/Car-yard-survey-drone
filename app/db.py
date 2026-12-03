@@ -18,6 +18,32 @@ CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit_log
 BEGIN SELECT RAISE(ABORT, 'audit log is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit_log
 BEGIN SELECT RAISE(ABORT, 'audit log is append-only'); END;
+
+-- Written only by app/publication.py (A9, DD-03). History lives in the audit log.
+CREATE TABLE IF NOT EXISTS inventory_entry (
+    entry_id            TEXT PRIMARY KEY,
+    stall_id            TEXT NOT NULL,
+    make                TEXT NOT NULL,
+    model               TEXT NOT NULL,
+    year_from           INTEGER NOT NULL,
+    year_to             INTEGER NOT NULL CHECK (year_from <= year_to),
+    color               TEXT NOT NULL,
+    condition           TEXT NOT NULL CHECK (condition IN ('MOSTLY_INTACT', 'PARTIALLY_STRIPPED', 'HEAVILY_STRIPPED')),
+    visibility          TEXT NOT NULL CHECK (visibility IN ('active', 'verification-pending-removal', 'removed')),
+    basis               TEXT NOT NULL CHECK (basis IN ('human-approved', 'human-corrected', 'auto-published')),
+    last_verified_at    TEXT NOT NULL,
+    source_candidate_id TEXT NOT NULL,
+    approved_by         TEXT NOT NULL,
+    approved_at         TEXT NOT NULL,
+    version             INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_active_per_stall ON inventory_entry (stall_id) WHERE visibility = 'active';
+
+-- DD-11: the only thing the public API reads. Column list is the whitelist.
+CREATE VIEW IF NOT EXISTS public_listing AS
+SELECT make, model, year_from, year_to, color, condition, stall_id, last_verified_at
+FROM inventory_entry
+WHERE visibility = 'active' AND basis IN ('human-approved', 'human-corrected');
 """
 
 

@@ -47,3 +47,5 @@ def verify(conn):
             return row["seq"]
         prev = row["hash"]
     return None
+
+# verified 2026-12-2
