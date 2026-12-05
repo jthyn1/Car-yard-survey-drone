@@ -42,6 +42,7 @@ def test_only_active_reviewed_entries_are_public(conn):
 def test_public_fields_are_whitelisted_and_plain_language(conn):
     _publish(conn, "B-14")
     (r,) = pub.public_search(conn)
+    assert r.pop("vehicle_id") and r.pop("photos") == []     # no candidate behind this test entry, so no photo
     assert r == {"make": "Honda", "model": "Civic", "year": "2006–2011", "color": "Silver",
                  "condition": "Partially stripped", "location": "Row B, Stall 14", "last_verified": "2026-10-12"}
 

@@ -3,6 +3,7 @@
 Functions here do not commit. The caller wraps them in `with conn:` so the review
 action, the inventory change, and the audit entry land in one transaction (DD-06).
 """
+import json
 import uuid
 from datetime import datetime, timezone
 
@@ -104,6 +105,38 @@ CONDITION_TEXT = {
 }
 
 
+VIEW_TEXT = {"overhead": "Survey photo", "engine_bay": "Engine bay", "oblique": "Side view"}
+
+
+def _public(r):
+    row, _, stall = r["stall_id"].partition("-")
+    return {
+        "vehicle_id": r["vehicle_id"],
+        "make": r["make"],
+        "model": r["model"],
+        "year": str(r["year_from"]) if r["year_from"] == r["year_to"] else f"{r['year_from']}–{r['year_to']}",
+        "color": r["color"].capitalize(),
+        "condition": CONDITION_TEXT[r["condition"]],
+        "location": f"Row {row}, Stall {stall}" if stall else f"Stall {row}",
+        "last_verified": r["last_verified_at"][:10],
+        # CH-16: the redacted photos the reviewer looked at, and only those
+        "photos": [{"view": VIEW_TEXT.get(view, view), "url": f"/public/photos/{image_id}"}
+                   for view, image_id in sorted(json.loads(r["photo_refs"]).items())],
+    }
+
+
+def public_vehicle(conn, vehicle_id):
+    """One published vehicle, or None if it is not (or no longer) public."""
+    r = conn.execute("SELECT * FROM public_listing WHERE vehicle_id = ?", (vehicle_id,)).fetchone()
+    return _public(r) if r else None
+
+
+def photo_is_public(conn, image_id):
+    """True only for a photo of a vehicle customers can see; unreviewed, rejected, and hidden photos stay private."""
+    return conn.execute("SELECT 1 FROM public_listing, json_each(public_listing.photo_refs)"
+                        " WHERE json_each.value = ?", (image_id,)).fetchone() is not None
+
+
 def public_search(conn, make=None, model=None, year=None):
     sql, args = "SELECT * FROM public_listing WHERE 1=1", []
     if make:
@@ -115,18 +148,6 @@ def public_search(conn, make=None, model=None, year=None):
     if year:
         sql += " AND ? BETWEEN year_from AND year_to"
         args.append(year)
-    results = []
-    for r in conn.execute(sql + " ORDER BY stall_id", args):
-        row, _, stall = r["stall_id"].partition("-")
-        results.append({
-            "make": r["make"],
-            "model": r["model"],
-            "year": str(r["year_from"]) if r["year_from"] == r["year_to"] else f"{r['year_from']}–{r['year_to']}",
-            "color": r["color"].capitalize(),
-            "condition": CONDITION_TEXT[r["condition"]],
-            "location": f"Row {row}, Stall {stall}" if stall else f"Stall {row}",
-            "last_verified": r["last_verified_at"][:10],
-        })
-    return results
+    return [_public(r) for r in conn.execute(sql + " ORDER BY stall_id", args)]
 
 # verified 2026-12-2

@@ -98,3 +98,45 @@ def test_images_need_a_reviewer_and_a_uuid(client):
 
 def test_api_still_uses_header_tokens(client):
     assert client.get("/review/queue", headers=REVIEWER).status_code == 200
+
+
+# --- CH-16: public detail page and photos ---
+
+def _photo_ids(client):
+    return [i["images"] for i in client.get("/review/queue", headers=REVIEWER).json()["items"]]
+
+
+def test_published_vehicle_has_a_public_page_with_its_photo(client):
+    item = queue(client)["A-01"]
+    photo = "/public/photos/" + item["images"]["overhead"]
+    assert client.get(photo).status_code == 404                 # not reviewed yet: the photo is private
+    act(client, item, "APPROVE")
+    (listing,) = client.get("/public/vehicles").json()["results"]
+    assert listing["photos"] == [{"view": "Survey photo", "url": photo}]
+    page = client.get(f"/vehicles/{listing['vehicle_id']}").text.split("</style>")[1]   # content, not CSS names
+    assert "Civic" in page and photo in page and "Row A, Stall 01" in page
+    for internal in ("confidence", "reviewer", "comment", "flag", "0.9"):
+        assert internal not in page.lower()
+    r = client.get(photo)
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
+    assert f'href="/vehicles/{listing["vehicle_id"]}"' in client.get("/").text
+
+
+def test_rejected_and_hidden_vehicles_lose_their_page_and_photo(client):
+    q = queue(client)
+    act(client, q["A-01"], "APPROVE")
+    vid = client.get("/public/vehicles").json()["results"][0]["vehicle_id"]
+    photo = "/public/photos/" + q["A-01"]["images"]["overhead"]
+    survey(client, "survey-2", {"A-01": "E02"}, "11-15")       # the stall looks empty: the car is hidden
+    assert client.get(f"/vehicles/{vid}").status_code == 404
+    assert client.get(photo).status_code == 404
+    act(client, q["A-02"], "REJECT", reason_code="NOT_A_VEHICLE")
+    for refs in [q["A-02"]["images"]]:
+        for image_id in refs.values():
+            assert client.get(f"/public/photos/{image_id}").status_code == 404
+
+
+@pytest.mark.parametrize("bad", ["..%2F..%2Fapp.db", "not-a-uuid", "00000000-0000-0000-0000-000000000000"])
+def test_public_photo_route_refuses_anything_else(client, bad):
+    assert client.get(f"/public/photos/{bad}").status_code == 404
+    assert client.get(f"/vehicles/{bad}").status_code == 404

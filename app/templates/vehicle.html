@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ v.make }} {{ v.model }} — Vehicles in the yard{% endblock %}
+{% block header %}<h1>{{ v.make }} {{ v.model }}</h1><a href="/">Back to all vehicles</a>{% endblock %}
+{% block content %}
+<div class="card grid">
+  <label>Make <strong>{{ v.make }}</strong></label>
+  <label>Model <strong>{{ v.model }}</strong></label>
+  <label>Year <strong>{{ v.year }}</strong></label>
+  <label>Color <strong>{{ v.color }}</strong></label>
+  <label>Condition (estimated) <strong>{{ v.condition }}</strong></label>
+  <label>Location <strong>{{ v.location }}</strong></label>
+  <label>Last verified <strong>{{ v.last_verified }}</strong></label>
+</div>
+{% for p in v.photos %}
+<div class="card">
+  <h2>{{ p.view }}</h2>
+  <img class="frame" src="{{ p.url }}" alt="{{ p.view }} photo of the {{ v.make }} {{ v.model }}">
+</div>
+{% else %}
+<p class="card">No photo for this vehicle.</p>
+{% endfor %}
+<p class="note">Photos are from the survey on {{ v.last_verified }}. Faces and license plates are blacked out automatically,
+which is not perfect. Parts may have been pulled since then: call the counter to confirm before you drive out.</p>
+{% endblock %}

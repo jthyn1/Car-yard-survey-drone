@@ -45,6 +45,24 @@ def portal(request: Request, make: str = "", model: str = "", year: str = "", co
                                       {"results": results, "make": make, "model": model, "year": year})
 
 
+@router.get("/vehicles/{vehicle_id}", response_class=HTMLResponse)
+def vehicle_page(request: Request, vehicle_id: str, conn=Depends(get_conn)):
+    """Read-only detail page for one published vehicle (CH-16). No reviewer comments, confidences, or flags."""
+    vehicle = publication.public_vehicle(conn, vehicle_id)
+    if vehicle is None:
+        return HTMLResponse("This vehicle is not listed (it may have been removed).", status_code=404)
+    return templates.TemplateResponse(request, "vehicle.html", {"v": vehicle})
+
+
+@router.get("/public/photos/{image_id}")
+def public_photo(image_id: str, conn=Depends(get_conn)):
+    """A redacted photo, only if it belongs to a vehicle customers can see. The ID must be a UUID: no path tricks."""
+    path = redacted_dir() / f"{image_id}.jpg"
+    if not UUID_RE.match(image_id) or not publication.photo_is_public(conn, image_id) or not path.exists():
+        return HTMLResponse("Not found", status_code=404)
+    return FileResponse(path, media_type="image/jpeg")
+
+
 # --- P3 review console ---
 
 @router.get("/console/login", response_class=HTMLResponse)

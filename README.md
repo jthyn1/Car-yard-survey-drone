@@ -54,7 +54,8 @@ One survey goes through these steps:
 6. **Review (A8).** A reviewer works the queue by priority, sees the photo and the AI values (except on blind
    items), and approves, corrects, or rejects. Version checks stop two reviewers overwriting each other.
 7. **Publish (A9).** The customer portal shows make, model, years, color, condition, location, and the date of the
-   photo the reviewer looked at.
+   photo the reviewer looked at. Each vehicle has a read-only page with the redacted photo the reviewer approved
+   (CH-16). Confidences, flags, and reviewer comments never reach customers.
 
 Design details are in Assignment 2 (Sections 7 and 8); changes made while building are CH-07 to CH-14 in
 [docs/development-log.md](docs/development-log.md).
@@ -65,7 +66,7 @@ Design details are in Assignment 2 (Sections 7 and 8); changes made while buildi
 | --- | --- |
 | Drone, dock, safety interlock, mission scheduling (E1–E3, A1, A2) | **Simulated.** The Capture Simulator plays the ground station's side of the upload contract with fault injection. No interlock or mission state machine. |
 | Ingest, frame prep, recognition, checker, reconciliation, review, publication, audit (A3–A9, A11) | **Built** and tested |
-| Customer portal (P1), review console (P3) | **Built** as server-rendered pages |
+| Customer portal (P1) with a read-only vehicle page and photo, review console (P3) | **Built** as server-rendered pages |
 | Staff console (P2), operations dashboard (P4), notifications (A10), export and training pairs (A12) | Not built |
 | Publication mode | REVIEW_ALL only. Switching to THRESHOLD is refused by design (no accuracy floor or accepted model). |
 
@@ -147,7 +148,7 @@ docker compose run --rm -e MODEL_MODE=record -v "$PWD/fixtures:/srv/fixtures" ap
 ## Test it
 
 ```bash
-docker compose run --rm app python -m pytest -q        # 173 tests, about 15 seconds
+docker compose run --rm app python -m pytest -q        # 178 tests, about 15 seconds
 ```
 
 The evidence tools run the same way, e.g. `docker compose run --rm app python -m tools.evaluate` (E-05 report) or
@@ -176,8 +177,10 @@ images, register them first (source, license, permitted use) and label them by t
 The full list is in the [development log](docs/development-log.md#3-known-limitations-running-list). The ones that
 matter most:
 
-- **Redaction recall is poor.** OpenCV's Haar detectors miss both faces in the one test photo with people and the US
-  plates. The prototype shows the mechanism, not adequate detection; customers never see photos.
+- **Redaction recall is poor, and customers see the photos.** OpenCV's Haar detectors miss both faces in the one test
+  photo with people and the US plates (the Civic's front plate is visible on its public page). Photos are public by the
+  author's decision (CH-16): the drone flies only after staff clear the yard, and the operating contract states that
+  redaction is best-effort. A stronger detector is needed before real use.
 - **The model's confidence is not useful.** It reported 0.95–1.00 for wrong answers as well as right ones and never
   answered UNKNOWN, so there is no abstention level; every value goes to a reviewer.
 - **Small, unrepresentative data.** 19 ground-level photos of mostly intact cars, not drone photos of salvage

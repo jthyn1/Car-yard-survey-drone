@@ -146,10 +146,14 @@ CREATE TABLE IF NOT EXISTS inventory_entry (
 CREATE UNIQUE INDEX IF NOT EXISTS one_active_per_stall ON inventory_entry (stall_id) WHERE visibility = 'active';
 
 -- DD-11: the only thing the public API reads. Column list is the whitelist.
-CREATE VIEW IF NOT EXISTS public_listing AS
-SELECT make, model, year_from, year_to, color, condition, stall_id, last_verified_at
-FROM inventory_entry
-WHERE visibility = 'active' AND basis IN ('human-approved', 'human-corrected');
+-- CH-16: the redacted photos of the reviewed observation are public too (author's decision). Recreated on start so
+-- an older database picks up the new columns.
+DROP VIEW IF EXISTS public_listing;
+CREATE VIEW public_listing AS
+SELECT e.entry_id AS vehicle_id, e.make, e.model, e.year_from, e.year_to, e.color, e.condition, e.stall_id,
+       e.last_verified_at, COALESCE(c.crop_refs, '{}') AS photo_refs
+FROM inventory_entry e LEFT JOIN candidate c ON c.candidate_id = e.source_candidate_id
+WHERE e.visibility = 'active' AND e.basis IN ('human-approved', 'human-corrected');
 """
 
 
