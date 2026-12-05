@@ -42,6 +42,41 @@ CREATE TABLE IF NOT EXISTS frame (
     PRIMARY KEY (upload_id, frame_id)
 );
 
+-- Written only by app/frameprep.py (A4). One row per manifest frame once it has been checked.
+CREATE TABLE IF NOT EXISTS prepared_frame (
+    upload_id    TEXT NOT NULL,
+    frame_id     TEXT NOT NULL,
+    result       TEXT NOT NULL CHECK (result IN ('usable', 'BLUR', 'EXPOSURE', 'REDACTION_FAILED')),
+    blur         REAL,
+    clipped      REAL,
+    faces        INTEGER,
+    plates       INTEGER,
+    image_id     TEXT,
+    prep_version TEXT NOT NULL,
+    PRIMARY KEY (upload_id, frame_id),
+    FOREIGN KEY (upload_id, frame_id) REFERENCES frame (upload_id, frame_id),
+    CHECK ((result = 'usable') = (image_id IS NOT NULL))
+);
+
+-- Candidate record (A2 Section 7.4). Created by A4; later stages add their fields.
+CREATE TABLE IF NOT EXISTS candidate (
+    candidate_id        TEXT PRIMARY KEY,
+    mission_id          TEXT NOT NULL,
+    stall_id            TEXT NOT NULL,
+    upload_id           TEXT NOT NULL REFERENCES upload (upload_id),
+    status              TEXT NOT NULL CHECK (status IN ('prepared', 'not-surveyed', 'recognized', 'recognition-error',
+                                                        'pending-review', 'human-approved', 'human-corrected',
+                                                        'rejected', 'auto-published')),
+    not_surveyed_reason TEXT CHECK (not_surveyed_reason IN ('BLUR', 'EXPOSURE', 'REDACTION_FAILED', 'NO_COVERAGE',
+                                                            'MISSION_ABORTED')),
+    frame_refs          TEXT NOT NULL,
+    crop_refs           TEXT NOT NULL,
+    capture_ts          TEXT NOT NULL,
+    prep_version        TEXT NOT NULL,
+    UNIQUE (mission_id, stall_id),
+    CHECK ((status = 'not-surveyed') = (not_surveyed_reason IS NOT NULL))
+);
+
 -- Written only by app/publication.py (A9, DD-03). History lives in the audit log.
 CREATE TABLE IF NOT EXISTS inventory_entry (
     entry_id            TEXT PRIMARY KEY,
@@ -76,3 +111,5 @@ def connect(path=None):
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
     return conn
+
+# verified 2026-12-04

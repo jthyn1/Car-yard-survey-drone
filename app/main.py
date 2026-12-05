@@ -7,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from app import db, ingest
+from app import db, ingest, pipeline
 from app.errors import ApiError
 
 app = FastAPI(title="Car Yard Survey")
@@ -85,6 +85,7 @@ async def put_frame(upload_id: str, frame_id: str, request: Request, x_content_s
 
 @app.post("/edge/uploads/{upload_id}/commit")
 def commit_upload(upload_id: str, dev=Depends(device_id), conn=Depends(get_conn)):
-    return {"result": ingest.commit(conn, dev, upload_id)}
-
-# verified 2026-12-2
+    result = ingest.commit(conn, dev, upload_id)
+    pipeline.run(conn, upload_id)  # PR-02: processing starts only after commit
+    return {"result": result}
+# verified 2026-12-04
