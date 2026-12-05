@@ -139,7 +139,7 @@ The container reaches the host as `host.docker.internal`, so Ollama must listen 
 `ssh -fN -L 172.17.0.1:11434:localhost:11434 <server>`.
 
 To use another model, set `MODEL_NAME` (and `MODEL_BASE_URL`, `MODEL_API_KEY`). Replay only works for the model
-that was recorded. To re-record (about 15 minutes for 19 images with reasoning on):
+that was recorded. To re-record (about 18 minutes for 19 images with reasoning on, on the author's server):
 
 ```bash
 docker compose run --rm -e MODEL_MODE=record -v "$PWD/fixtures:/srv/fixtures" app python -m tools.record
@@ -184,7 +184,8 @@ matter most:
 - **The model's confidence is not useful.** It reported 0.95–1.00 for wrong answers as well as right ones and never
   answered UNKNOWN, so there is no abstention level; every value goes to a reviewer.
 - **Small, unrepresentative data.** 19 ground-level photos of mostly intact cars, not drone photos of salvage
-  vehicles. E-05 numbers do not predict field accuracy.
+  vehicles. E-05 numbers do not predict field accuracy. The planned next step is a custom model trained on photos of
+  scrapped cars like the ones the drone would capture (see the reflection in the development log).
 - **Two of 19 stalls time out** (the 4B model reasons in circles). They go to manual review. A larger model or a
   hosted one is the fix.
 - No real flight, interlock, scheduling, notifications, export, staff console, TLS, or user sessions.

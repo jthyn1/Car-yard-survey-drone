@@ -32,7 +32,7 @@ def test_portal_shows_only_reviewed_vehicles_and_no_internal_fields(client):
     assert "No vehicles match" in client.get("/").text
     act(client, queue(client)["A-01"], "APPROVE")
     page = client.get("/?make=honda").text
-    assert "Civic" in page and "Row A, Stall 01" in page and "2026-11-01" in page
+    assert "Civic" in page and "Row A, Stall 01" in page and "2026-11-01" in page and "Year (estimated)" in page
     for internal in ("confidence", "reviewer", "pending", "human-approved", "0.95"):
         assert internal not in page.lower()
 
@@ -114,7 +114,7 @@ def test_published_vehicle_has_a_public_page_with_its_photo(client):
     (listing,) = client.get("/public/vehicles").json()["results"]
     assert listing["photos"] == [{"view": "Survey photo", "url": photo}]
     page = client.get(f"/vehicles/{listing['vehicle_id']}").text.split("</style>")[1]   # content, not CSS names
-    assert "Civic" in page and photo in page and "Row A, Stall 01" in page
+    assert "Civic" in page and photo in page and "Row A, Stall 01" in page and "Year (estimated)" in page
     for internal in ("confidence", "reviewer", "comment", "flag", "0.9"):
         assert internal not in page.lower()
     r = client.get(photo)

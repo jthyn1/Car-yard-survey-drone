@@ -10,7 +10,7 @@
 </form>
 {% if results %}
 <table>
-  <tr><th>Photo</th><th>Make</th><th>Model</th><th>Year</th><th>Color</th><th>Condition</th><th>Location</th><th>Last verified</th></tr>
+  <tr><th>Photo</th><th>Make</th><th>Model</th><th>Year (estimated)</th><th>Color</th><th>Condition</th><th>Location</th><th>Last verified</th></tr>
   {% for r in results %}
   <tr><td>{% if r.photos %}<a href="/vehicles/{{ r.vehicle_id }}"><img class="thumb" src="{{ r.photos[0].url }}" alt="Photo of the {{ r.make }} {{ r.model }}" loading="lazy"></a>{% endif %}</td>
       <td><a href="/vehicles/{{ r.vehicle_id }}">{{ r.make }}</a></td><td><a href="/vehicles/{{ r.vehicle_id }}">{{ r.model }}</a></td><td>{{ r.year }}</td><td>{{ r.color }}</td>

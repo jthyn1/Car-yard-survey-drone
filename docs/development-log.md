@@ -15,7 +15,7 @@ This log continues my Assignment 2 change log (CH-01 to CH-06) and records how I
 | **CH-13** | New candidate flag `NOT_IN_CATALOG`, separate from `PLAUSIBILITY_FAIL`. | The recorded model named cars that do not exist ("AMC Trans Am", "Packard 120 Super Eight"). PR-09 only covers a known make and model with impossible years, so a made-up car would pass silently. | The reviewer and E-05 can tell "wrong years" from "unknown to the catalog". A real car missing from the small prototype catalog is also flagged; the reviewer sees every item in REVIEW_ALL anyway. | Implemented |
 | **CH-14** | New candidate flag `ANTIQUE`: when the whole recognized year range ends before 1980, the catalog check is skipped and the item is flagged for the reviewer to confirm by hand. | Cars that old rarely end up in a salvage yard, and a catalog of every pre-1980 model is not worth building for the prototype. In the recordings the model's pre-1980 answers (Packard, Cadillac Cimarron 1970–72) were wrong or unverifiable. | Pre-1980 answers are never auto-checked; the reviewer corrects them. The Packard row was removed from the catalog. | Implemented |
 | **CH-15** | A stall surveyed again while an earlier proposal for it is still open is not run through the decision table. It becomes CONFLICT against the stall's car (even a hidden one), or NEW if the stall has none, with the new flag `OPEN_PROPOSAL` at priority 1. No second hide. REJECT is allowed on a proposal whose entry has since changed, so a superseded proposal can always be closed. | The debug review found that the decision table only looked at active entries: a re-survey of a hidden car made a NEW proposal for a car already in inventory, and a re-survey of an empty stall reached nobody. | Two observations of one stall are reconciled by a person, never automatically. The reviewer decides the older proposal first; the console refuses to change a hidden car until then. | Implemented |
-| **CH-16** | The customer portal links each vehicle to a read-only page with its fields and the redacted photos of the observation a reviewer approved; the list shows a thumbnail. A photo is served only while its vehicle is public; photos of unreviewed, rejected, hidden, or removed vehicles stay private. Reviewer comments, confidences, and flags stay internal. This reverses A2's rule that customers see text fields only (P1, DD-11). | Customers judge a donor car's condition better from a photo than from "Mostly intact". The drone only flies after staff have cleared the yard, so the photos should contain no people; the operating contract will state that faces and plates are blurred on a best-effort basis and that the operator carries the liability for any that are missed. | The measured redaction recall (0 of 2 faces, US plates missed) now reaches the public: the Civic's front plate is visible on its page. Plates are not covered by the cleared-yard argument. A better detector, or a reviewer "photo is safe" check, would close this. | Implemented |
+| **CH-16** | The customer portal links each vehicle to a read-only page with its fields and the redacted photos of the observation a reviewer approved; the list shows a thumbnail. A photo is served only while its vehicle is public; photos of unreviewed, rejected, hidden, or removed vehicles stay private. Reviewer comments, confidences, and flags stay internal. The year is labeled "(estimated)" on both pages: it is a model-year range judged from the photo, not the title or VIN. This reverses A2's rule that customers see text fields only (P1, DD-11). | Customers judge a donor car's condition better from a photo than from "Mostly intact". The drone only flies after staff have cleared the yard, so the photos should contain no people; the operating contract will state that faces and plates are blurred on a best-effort basis and that the operator carries the liability for any that are missed. | The measured redaction recall (0 of 2 faces, US plates missed) now reaches the public: the Civic's front plate is visible on its page. Plates are not covered by the cleared-yard argument. A better detector, or a reviewer "photo is safe" check, would close this. | Implemented |
 
 ## 2. GenAI assistance record
 
@@ -62,3 +62,109 @@ Tool: Claude Code (Claude Opus 5.5), used as a pair programmer in a step-by-step
 - LLM confidence scores are not calibrated probabilities (CH-09). In the recordings the model reported 0.95–1.00 for wrong makes (V02, P02, J01) and right ones alike, and never abstained on the ambiguous cars (J02, J03, P01, P03). I therefore set no abstention level (PR-07); every value goes to a reviewer under REVIEW_ALL.
 - J02 and V08 still run out of tokens after about 270 seconds, even with a 16k context: the 4B model reasons in circles. They become `recognition-error` and go to manual review. I treat the error rate as a metric for improvement: the fix is better model infrastructure (a larger local model or GPU) or a frontier cloud model subscription.
 - Public dataset images are ground-level photos of intact cars, not low-altitude photos of salvage vehicles, so prototype accuracy does not predict field accuracy (A2 RK-02, RK-10).
+
+## 4. Reflection
+
+### How I checked the AI's work
+
+Compared to my previous work, checking the AI's work was much more rigorous. At each stage of development I went into
+the codebase and reviewed and verified the function of the code myself, to make sure everything looked correct
+according to my own coding knowledge. Some steps were left explicitly for me to complete, such as the ground truth for
+the condition of the cars, so that the AI had a human reference for what looked right and what didn't. Once the whole
+system was built and the web server was running, I went into the UI, tested as many features as I could, and made
+corrections based on what I know makes a good user experience.
+
+### What I rejected or changed
+
+I rejected a detailed catalog of very old cars (before 1980). Those cars show up in scrapyards so rarely that building
+extra infrastructure to identify them accurately would be a waste of effort, so a generic ANTIQUE flag is attached to
+them for a reviewer to identify by hand (CH-14).
+
+I also changed the customer side of the website. At first, photos were not shown to customers because of worries about
+faces. Because the deployment philosophy puts the responsibility for not capturing faces on the client, I reversed
+that so customers can see the vehicle in the lot (CH-16). The photos on the site now are placeholders of regular,
+non-scrapyard cars for demonstration purposes.
+
+### The model
+
+I expected the model to do fairly poorly at identification compared to a frontier model. It performed accurately
+enough, but it needed the context raised from 4k to 16k tokens with thinking on. That also made identification slow:
+around 30 minutes to run everything, counting both the 4k and the 16k runs. The upside is that the whole cost of running it is up front instead of paying per
+token for a frontier cloud model. That may be an advantage for scrapyard owners with high usage or long-term plans: it
+reduces cost over time, keeps their database proprietary, and sidesteps the risk of a major leak at a large company.
+
+### What was hardest
+
+The most difficult and time-consuming part was reading and verifying the codebase. I didn't make many changes to the
+code myself, but for a product like this a verification engineer who makes sure there are no glaring issues the AI
+missed is important. Some edge cases, like the antique vehicles, had to be addressed as described above, but the code
+itself works well. AI still makes mistakes, but it also tends to catch them, especially when verification runs with
+edge cases are done, which is why verification is so important in the development process: the debug review found 11
+defects in the AI-written code, including a race that let two reviewers both succeed, and they were fixed with a test
+each. AI also tends to over-engineer. That is why I designed a skill to keep Claude on a leash and verify each step, so there was
+no overreach. I will keep using and refining that skill, but I don't think verifying every line of code by hand is
+necessary. Broader verification of the features, the implementation, and how the code was written (for example, to a
+specific proprietary format) matters more than reading the code line by line.
+
+### What I would do differently
+
+I would expand the image tests a lot. Roughly 20 photos of vehicles is not enough to judge the model, and performance
+could be improved with many more images closer to what the drone would capture: front-facing pictures of scrapped cars.
+Then I would rerun the tests and verification to see how much better the model performs. Beyond that, I think a custom
+ML model should be developed for this project, trained on those kinds of images (see future work below).
+
+### Future work: before a real yard could use it
+
+A lot would have to happen first. This is a good demonstration of what the end product will look like, but many layers
+are not built. On the engineering side: a custom ML model trained on images of scrapped cars like the ones the drone
+would capture (the reviewers' corrections, which A2 FR-11 keeps as labeled training pairs, are a natural source), the
+drone itself, how it captures images, how it returns and uploads them,
+where the images live and for how long, the server hardware, and the final choice of model and the hardware it needs.
+On the business side: cost estimates, legal contracts (in particular how to handle faces and license plates in
+images), maintenance logistics, and billing. Still, it is a good demo to present to potential investors and to gauge
+interest with scrapyard owners: how useful it is and what other features would help.
+
+### Development process
+
+The workflow management method we used closely matches Lean methodology: we tested and verified at each step of the
+development process. Where that shows in the project record:
+
+- **Small batches.** The prototype was built one step at a time (ingest, frame prep, recognition, checker,
+  reconciliation, review, pages, scenario), each reviewed by me and committed on its own: 20 commits.
+- **Build quality in.** Every step came with its tests before the next started (178 tests at the end), and I reviewed
+  the code that guards publication, the audit log, redaction, and deletion before it was committed.
+- **Eliminate waste.** Only the core slice was built; the antique-car catalog was replaced by a flag (CH-14).
+- **Decide from measurements.** Thresholds (blur, exposure, abstention, blind share) were set by me after the
+  prototype measured them, not up front.
+
+### Solution architecture
+
+The prototype follows the layered client-server architecture chosen in Assignment 2. A view (the UI) displays customer
+information and takes reviewer input; that input is processed by the request handler, which updates the database
+through the backend. The database is maintained separately and fed by drone data collection on a schedule set per yard,
+which the backend model processes to identify the vehicles and display the updated information. In the code:
+
+| Layer | What it does | Where |
+| --- | --- | --- |
+| Edge client (drone, dock) | Captures stall photos and uploads them; simulated in the prototype | `simulator/`, Edge API (IF-03) |
+| Presentation | Customer portal and vehicle pages (P1); review console (P3) | `app/views.py`, `app/templates/` |
+| API (request handler) | Routes, role tokens, request validation | `app/main.py`, `app/auth.py` |
+| Application (backend) | Ingest, frame prep, recognition, checker, reconciliation, review, publication | `app/pipeline.py` and one module each |
+| Data | Inventory, candidates, proposals, hash-chained audit log | `app/db.py` (SQLite) |
+
+### How building it changed the design
+
+A lot changed between the Assignment 1 and 2 designs and the prototype, especially through the fast development of
+the prototype, which changed many of the features and requirements designed earlier. One example is the exclusion of
+images on the customer side. We did that for complete security on our end, but actually seeing the UI made me
+reconsider it for a better user experience, at the cost of a potentially more difficult legal write-up. Overall, the
+earlier assignments were a good basis of requirements and ideas to build on. Writing a plan and executing it are two
+very different things that both contradict and support each other, and both are equally important in engineering.
+
+### Using AI in this project
+
+AI is an extremely powerful tool that lets you build almost anything you can think of with very little effort. But it
+can quickly take over and over-engineer things, leaving you with an overcomplicated mess that would be impossible to
+pitch to investors. I've learned that the best way to use AI is to take the time to think through and review design
+decisions, and to sit with the verification steps to make sure the result is what you think it is, instead of letting
+it run loose and building something from one or two prompts, especially with a tool as powerful as Claude Code.
