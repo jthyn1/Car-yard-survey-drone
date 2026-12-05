@@ -18,6 +18,8 @@ def _json(value):
 
 def append(conn, entity_type, entity_id, action, actor, before=None, after=None):
     """Write one entry. The caller owns the transaction, so the entry commits or rolls back with the change it records."""
+    if not conn.in_transaction:  # take the write lock before reading the last seq, so two writers cannot share one
+        conn.execute("BEGIN IMMEDIATE")
     last = conn.execute("SELECT seq, hash FROM audit_log ORDER BY seq DESC LIMIT 1").fetchone()
     entry = {
         "seq": last["seq"] + 1 if last else 1,

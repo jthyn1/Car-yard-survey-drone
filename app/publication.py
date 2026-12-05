@@ -117,14 +117,14 @@ def public_search(conn, make=None, model=None, year=None):
         args.append(year)
     results = []
     for r in conn.execute(sql + " ORDER BY stall_id", args):
-        row, stall = r["stall_id"].split("-", 1)
+        row, _, stall = r["stall_id"].partition("-")
         results.append({
             "make": r["make"],
             "model": r["model"],
             "year": str(r["year_from"]) if r["year_from"] == r["year_to"] else f"{r['year_from']}–{r['year_to']}",
             "color": r["color"].capitalize(),
             "condition": CONDITION_TEXT[r["condition"]],
-            "location": f"Row {row}, Stall {stall}",
+            "location": f"Row {row}, Stall {stall}" if stall else f"Stall {row}",
             "last_verified": r["last_verified_at"][:10],
         })
     return results

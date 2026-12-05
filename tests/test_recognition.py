@@ -49,6 +49,9 @@ def test_valid_response_passes_and_components_default_to_not_determinable():
     (with_(color="silver"), "flat value instead of {value, confidence} (seen from the live model)"),
     (with_(year_range={"value": [2006, 2011], "confidence": 0.6}), "year range as a list"),
     (with_(make={"value": {"name": "Honda"}, "confidence": 0.9}), "make as an object"),
+    (with_(year_range={"value": "NOT_DETERMINABLE", "confidence": None}), "wrong no-value token for a vehicle field"),
+    (with_(make={"value": "NOT_DETERMINABLE", "confidence": None}), "NOT_DETERMINABLE make would be published"),
+    (with_(occupancy={"value": "UNKNOWN", "confidence": None}), "occupancy uses NOT_DETERMINABLE, not UNKNOWN"),
 ])
 def test_contract_breaches_are_rejected(resp, why):
     with pytest.raises(ContractBreach):

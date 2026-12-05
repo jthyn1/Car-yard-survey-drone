@@ -151,6 +151,25 @@ def test_stale_version_is_refused(first_survey):
     assert r.status_code == 409 and r.json()["error_code"] == "VERSION_CONFLICT"
 
 
+def test_a_decision_made_between_check_and_write_is_caught(first_survey, monkeypatch):
+    """E-13: reviewer B decides while reviewer A's request is between its version check and its write."""
+    from app import review
+    client, conn = first_survey
+    item = queue(client)["A-01"]
+    real = review.ai_vehicle
+
+    def other_reviewer_wins(fields):
+        conn.execute("UPDATE proposal SET status = 'decided', version = version + 1 WHERE proposal_id = ?",
+                     (item["proposal_id"],))
+        conn.commit()
+        return real(fields)
+    monkeypatch.setattr(review, "ai_vehicle", other_reviewer_wins)
+    r = act(client, item, "APPROVE")
+    assert r.status_code == 409 and r.json()["error_code"] == "VERSION_CONFLICT"
+    assert conn.execute("SELECT COUNT(*) FROM inventory_entry").fetchone()[0] == 0
+    assert conn.execute("SELECT COUNT(*) FROM review_action").fetchone()[0] == 0
+
+
 def test_retrying_the_same_action_has_no_second_effect(first_survey):
     client, conn = first_survey
     item = queue(client)["A-01"]

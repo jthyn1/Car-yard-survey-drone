@@ -4,6 +4,7 @@
 """
 import json
 import uuid
+from datetime import datetime, timedelta
 
 from simulator import dataset
 from simulator.degrade import blur, overexpose
@@ -22,7 +23,8 @@ def run_survey(client, scenario, n, device_key):
     s = scenario["surveys"][n - 1]
     frames = []
     for i, (stall, image_id) in enumerate(sorted(s["stalls"].items())):
-        f = dataset.frame(image_id, stall, f"{s['mission_id']}-{stall}", f"{s['date']}T11:{i:02d}:00Z")
+        ts = (datetime.fromisoformat(f"{s['date']}T11:00:00") + timedelta(minutes=i)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        f = dataset.frame(image_id, stall, f"{s['mission_id']}-{stall}", ts)
         if stall in s.get("image_faults", {}):
             f["data"] = IMAGE_FAULTS[s["image_faults"][stall]](f["data"])
         frames.append(f)
@@ -34,7 +36,9 @@ def run_survey(client, scenario, n, device_key):
 def apply_reviews(client, scenario, n, reviewer_token):
     """Apply survey n's scripted review decisions through the public review API. Returns (stall, action, status)."""
     headers = {"X-Role-Token": reviewer_token}
-    queue = {i["stall_id"]: i for i in client.get("/review/queue", headers=headers).json()["items"]}
+    day = scenario["surveys"][n - 1]["date"]  # only this survey's proposals, even if an older one is still open
+    queue = {i["stall_id"]: i for i in client.get("/review/queue", headers=headers).json()["items"]
+             if i["capture_ts"].startswith(day)}
     results = []
     for stall, decision in scenario["surveys"][n - 1]["review"].items():
         item = queue.get(stall)

@@ -29,6 +29,8 @@ COMPONENT = {"PRESENT", "ABSENT", "NOT_DETERMINABLE"}
 VEHICLE_FIELDS = ("make", "model", "year_range", "color", "condition")
 COMPONENT_FIELDS = ("engine_bay", "transmission_area")
 NO_CONFIDENCE = {"UNKNOWN", "NOT_DETERMINABLE"}
+# The one "no value" token each field may use (IF-04): states use NOT_DETERMINABLE, vehicle fields use UNKNOWN.
+NO_VALUE = {"occupancy": "NOT_DETERMINABLE", "engine_bay": "NOT_DETERMINABLE", "transmission_area": "NOT_DETERMINABLE"}
 
 # PR-07 abstention level: a field whose confidence is below this becomes UNKNOWN. None = no abstention.
 # Decided by the author on 2026-12-04 from the recordings: the model's self-reported confidence was 0.95-1.00 for
@@ -53,7 +55,10 @@ def _field(resp, name, allowed=None, check=None):
     if not isinstance(fv, dict) or "value" not in fv:
         raise ContractBreach(f"{name}: missing")
     value, conf = fv["value"], fv.get("confidence")
-    if isinstance(value, str) and value in NO_CONFIDENCE:
+    no_value = NO_VALUE.get(name, "UNKNOWN")
+    if isinstance(value, str) and value in NO_CONFIDENCE and value != no_value:
+        raise ContractBreach(f"{name}: {value} is not allowed here (use {no_value})")
+    if value == no_value:
         if conf is not None:
             raise ContractBreach(f"{name}: {value} must carry no confidence")
         return {"value": value, "confidence": None}
@@ -126,7 +131,7 @@ def abstain(fields, level):
     out = {}
     for name, fv in fields.items():
         if fv["confidence"] is not None and fv["confidence"] < level:
-            fv = {"value": "NOT_DETERMINABLE" if name == "occupancy" else "UNKNOWN", "confidence": None}
+            fv = {"value": NO_VALUE.get(name, "UNKNOWN"), "confidence": None}
         out[name] = fv
     if out["occupancy"]["value"] != "OCCUPIED":
         out = {"occupancy": out["occupancy"]}

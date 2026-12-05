@@ -50,5 +50,7 @@ def upload_mission(client, device_key, mission_id, section_id, device_id, frames
         log.append(("commit", r.status_code))
         if r.status_code == 200:
             return upload_id, log
+        if r.status_code != 409:  # anything but INCOMPLETE is not ours to retry: show the server's answer
+            raise RuntimeError(f"commit failed with {r.status_code}: {r.text}")
         pending = r.json()["missing"]  # 409 INCOMPLETE: resend only what is missing
     raise RuntimeError(f"upload {upload_id} did not commit after {max_rounds} rounds")

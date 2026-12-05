@@ -66,7 +66,7 @@ def main(out_path):
     rows, model_version = run()
     truth = dataset.ground_truth()
     stats = defaultdict(lambda: {"scored": 0, "answered": 0, "correct": 0, "contains": 0, "abstained": 0,
-                                 "should_abstain": 0, "did_abstain": 0, "conf_right": [], "conf_wrong": []})
+                                 "should_abstain": 0, "did_abstain": 0, "missed": 0, "conf_right": [], "conf_wrong": []})
     per_image = []
     for image_id in sorted(rows):
         c, t = rows[image_id], truth[image_id]
@@ -78,6 +78,8 @@ def main(out_path):
                 continue  # empty stalls have no vehicle fields
             fv = (ai or {}).get(field)
             av = fv["value"] if fv else None
+            if ai is not None and field != "occupancy" and ai["occupancy"]["value"] != "OCCUPIED":
+                av, fv = "MISSED", None  # the model said the stall was not occupied
             s = stats[field]
             if tv == "UNKNOWN":
                 s["should_abstain"] += 1
@@ -87,6 +89,10 @@ def main(out_path):
             s["scored"] += 1
             if av is None:
                 line["fields"][field] = ("no answer", None)
+                continue
+            if av == "MISSED":
+                s["missed"] += 1
+                line["fields"][field] = ("missed: not occupied", None)
                 continue
             if av in ("UNKNOWN", "NOT_DETERMINABLE"):
                 s["abstained"] += 1
@@ -103,7 +109,7 @@ def main(out_path):
 
     errors = [r for r in rows.values() if r["status"] == "recognition-error" or r["recognition_error"]]
     folder = recognition.recordings_dir(model_version)  # live timings were saved with each recording
-    times = sorted(json.loads(p.read_text())["inference_ms"] for p in folder.glob("*.json"))
+    times = sorted(json.loads(p.read_text())["inference_ms"] for p in folder.glob("*.json")) or [0]
     write_report(out_path, model_version, stats, per_image, len(rows), errors, times)
 
 
@@ -136,13 +142,13 @@ def write_report(path, model_version, stats, per_image, n, errors, times):
          "\"contains\" shows how often the AI range includes the whole true range. Fields labeled `UNKNOWN` are not "
          "scored; they show whether the model abstained when it should have.", "",
          "## Per-field results", "",
-         "| Field | Scored | Correct of answered | Correct of scored | Abstained | No answer (error) | Mean confidence when right | Mean confidence when wrong |",
-         "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+         "| Field | Scored | Correct of answered | Correct of scored | Abstained | Missed (said not occupied) | No answer (error) | Mean confidence when right | Mean confidence when wrong |",
+         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for f in FIELDS:
         s = stats[f]
-        no_answer = s["scored"] - s["answered"] - s["abstained"]
+        no_answer = s["scored"] - s["answered"] - s["abstained"] - s["missed"]
         L.append(f"| {f} | {s['scored']} | {pct(s['correct'], s['answered'])} | {pct(s['correct'], s['scored'])} | "
-                 f"{s['abstained']} | {no_answer} | {mean(s['conf_right'])} | {mean(s['conf_wrong'])} |")
+                 f"{s['abstained']} | {s['missed']} | {no_answer} | {mean(s['conf_right'])} | {mean(s['conf_wrong'])} |")
     y = stats["year_range"]
     L += ["", f"Year range contains the whole true range: {pct(y['contains'], y['answered'])} of answered.", "",
           "## Abstention on fields the author could not label", "",
@@ -153,7 +159,7 @@ def write_report(path, model_version, stats, per_image, n, errors, times):
             L.append(f"| {f} | {s['should_abstain']} | {s['did_abstain']} |")
     L += ["", "## Errors and timing", "",
           f"Recognition errors: {len(errors)} of {n} ("
-          + (", ".join(sorted(f"{r['stall_id']}: {r['recognition_error'].split(':')[1].strip()}" for r in errors))
+          + (", ".join(sorted(f"{r['stall_id']}: {r['recognition_error'].split(':', 1)[1].strip()}" for r in errors))
              or "none") + ").",
           f"Inference time per stall: median {times[len(times) // 2] / 1000:.0f} s, max {times[-1] / 1000:.0f} s "
           f"(live run on the author's home server, recorded).", "",

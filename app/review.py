@@ -109,6 +109,12 @@ def act(conn, proposal_id, request, reviewer_id):
 
     try:
         with conn:
+            # DD-09 again, under the write lock: another reviewer may have decided since the check above.
+            claimed = conn.execute("UPDATE proposal SET status = 'decided', version = version + 1"
+                                   " WHERE proposal_id = ? AND version = ? AND status = 'open'",
+                                   (proposal_id, request["expected_version"])).rowcount
+            if claimed != 1:
+                raise ApiError(409, "VERSION_CONFLICT", "the proposal changed; reload it")
             if action in ("APPROVE", "CORRECT"):
                 if cls == "NEW" or (cls == "CONFLICT" and prior is None):
                     publication.publish_new(conn, stall_id=prop["stall_id"], **publish)
@@ -126,8 +132,6 @@ def act(conn, proposal_id, request, reviewer_id):
             new_status = CANDIDATE_RESULT[action]
             check_transition(CANDIDATE_TRANSITIONS, cand["status"], new_status)
             conn.execute("UPDATE candidate SET status = ? WHERE candidate_id = ?", (new_status, cand["candidate_id"]))
-            conn.execute("UPDATE proposal SET status = 'decided', version = version + 1 WHERE proposal_id = ?",
-                         (proposal_id,))
             row = {"action_id": request["action_id"], "proposal_id": proposal_id, "action": action,
                    "changes": json.dumps(request.get("changes") or []), "reason_code": reason or None,
                    "comment": request.get("comment"), "reviewer_id": reviewer_id, "blind": int(blind), "ts": _now()}

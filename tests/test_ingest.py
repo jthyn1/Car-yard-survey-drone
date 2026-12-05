@@ -110,3 +110,9 @@ def test_path_characters_in_ids_are_refused(client):
     r = client.post("/edge/missions/m-1/uploads", headers={"X-Device-Key": "key-one"},
                     json=manifest(["../../etc/x"]))
     assert r.status_code == 422 and r.json()["error_code"] == "SCHEMA_INVALID"
+
+
+def test_duplicate_frame_ids_in_a_manifest_are_refused(client):
+    """Found in the debug review: this used to crash with a database error (500)."""
+    r = client.post("/edge/missions/m-1/uploads", headers={"X-Device-Key": "key-one"}, json=manifest(["f-1", "f-1"]))
+    assert r.status_code == 422 and r.json()["error_code"] == "SCHEMA_INVALID"

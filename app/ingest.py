@@ -32,6 +32,8 @@ def create_upload(conn, device_id, manifest):
         raise ApiError(403, "FORBIDDEN", "manifest device_id does not match the device credential")
     if manifest["frame_count"] != len(manifest["frames"]):
         raise ApiError(422, "SCHEMA_INVALID", "frame_count does not match frames")
+    if len({f["frame_id"] for f in manifest["frames"]}) != len(manifest["frames"]):
+        raise ApiError(422, "SCHEMA_INVALID", "frame_id appears more than once in the manifest")
     existing = conn.execute("SELECT upload_id FROM upload WHERE mission_id = ?", (manifest["mission_id"],)).fetchone()
     if existing:
         return existing["upload_id"]

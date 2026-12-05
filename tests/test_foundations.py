@@ -82,3 +82,32 @@ def test_entry_rolls_back_with_its_change(conn):
             audit.append(conn, "inventory_entry", "e1", "PUBLISH", "reviewer:r1")
             raise RuntimeError("the change itself failed")
     assert conn.execute("SELECT COUNT(*) FROM audit_log").fetchone()[0] == 0
+
+
+def test_concurrent_writers_never_share_a_sequence_number(tmp_path):
+    """Found in the debug review: two connections could read the same last seq and collide."""
+    import threading
+
+    path = tmp_path / "audit.db"
+    connect(str(path)).close()
+    errors = []
+
+    def writer(name):
+        c = connect(str(path))
+        try:
+            for i in range(40):
+                with c:
+                    audit.append(c, "test", f"{name}-{i}", "WRITE", name)
+        except Exception as e:  # noqa: BLE001
+            errors.append(e)
+        finally:
+            c.close()
+
+    threads = [threading.Thread(target=writer, args=(n,)) for n in ("a", "b", "c")]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    c = connect(str(path))
+    assert errors == [] and c.execute("SELECT COUNT(*) FROM audit_log").fetchone()[0] == 120
+    assert audit.verify(c) is None

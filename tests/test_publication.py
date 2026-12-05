@@ -54,6 +54,13 @@ def test_search_filters(conn):
     assert pub.public_search(conn, year=2015) == []
 
 
+def test_stall_id_without_a_row_does_not_break_the_listing(conn):
+    """Found in the debug review: one such stall used to make every public search fail."""
+    _publish(conn, "B12")
+    _publish(conn, "B-14")
+    assert [r["location"] for r in pub.public_search(conn)] == ["Row B, Stall 14", "Stall B12"]
+
+
 def test_auto_publish_is_refused(conn):
     with pytest.raises(ValueError):
         _publish(conn, "B-14", basis=Basis.AUTO_PUBLISHED)
