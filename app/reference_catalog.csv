@@ -1,0 +1,24 @@
+make,model,year_from,year_to
+Cadillac,Cimarron,1982,1988
+Chevrolet,Camaro,1967,2002
+Chevrolet,Camaro,2010,2024
+Chevrolet,Impala,1958,1985
+Chevrolet,Impala,1994,1996
+Chevrolet,Impala,2000,2020
+Chevrolet,Silverado,1999,2026
+Chevrolet,Silverado 2500HD,2001,2026
+Dodge,Grand Caravan,1987,2020
+Ferrari,F430,2005,2009
+Ford,Explorer,1991,2026
+Ford,Explorer Sport,1991,2003
+Ford,F-150,1975,2026
+Ford,Taurus,1986,2019
+Honda,Civic,1973,2026
+Honda,Odyssey,1995,2026
+Jeep,Grand Cherokee,1993,2026
+Lexus,ES,1990,2026
+Nissan,Altima,1993,2026
+Oldsmobile,Cutlass,1961,1999
+Pontiac,Firebird,1967,2002
+Toyota,Camry,1983,2026
+Toyota,Corolla,1968,2026

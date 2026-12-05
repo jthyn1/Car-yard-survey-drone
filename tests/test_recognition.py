@@ -186,4 +186,4 @@ def test_every_dataset_image_replays_from_a_real_recording(tmp_path, monkeypatch
     rows = conn.execute("SELECT status, recognition_error FROM candidate").fetchall()
     assert len(rows) == len(ids)
     assert not [r for r in rows if (r["recognition_error"] or "").startswith("MODEL_UNAVAILABLE")]
-    assert {r["status"] for r in rows} <= {"recognized", "recognition-error"}
+    assert {r["status"] for r in rows} == {"pending-review"}  # recognized or failed, then checked

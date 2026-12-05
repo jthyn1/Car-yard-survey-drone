@@ -77,11 +77,22 @@ CREATE TABLE IF NOT EXISTS candidate (
     model_version       TEXT,
     recognition_error   TEXT,
     inference_ms        INTEGER,
+    flags               TEXT,  -- A6: JSON list
+    ruleset_version     TEXT,
+    review_priority     INTEGER,  -- A6, set once reconciliation has classified the stall (PR-10); 1 = first
     UNIQUE (mission_id, stall_id),
+    CHECK (status != 'pending-review' OR (flags IS NOT NULL AND ruleset_version IS NOT NULL)),
     CHECK (status != 'recognized' OR (ai_fields IS NOT NULL AND model_version IS NOT NULL)),
     CHECK (status != 'recognition-error' OR (ai_fields IS NULL AND recognition_error IS NOT NULL)),
     CHECK ((status = 'not-surveyed') = (not_surveyed_reason IS NOT NULL))
 );
+
+-- Written only by app/checker.py (A1 configuration, prototype subset). Changes are audited.
+CREATE TABLE IF NOT EXISTS config (
+    key   TEXT PRIMARY KEY,
+    value TEXT
+);
+INSERT OR IGNORE INTO config (key, value) VALUES ('publication_mode', 'REVIEW_ALL');
 
 -- Written only by app/publication.py (A9, DD-03). History lives in the audit log.
 CREATE TABLE IF NOT EXISTS inventory_entry (
