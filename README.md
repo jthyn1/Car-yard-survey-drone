@@ -17,24 +17,41 @@ self-service: let people see what is in the yard, and how recently it was checke
 ## How it works
 
 ```mermaid
-flowchart LR
-    SIM["Capture Simulator<br/>(stands in for drone + dock)"] -->|"IF-03 manifest, frames, commit"| IN["A3 Ingest<br/>exactly-once upload"]
-    IN --> FP["A4 Frame Prep<br/>blur/exposure gate,<br/>redact faces and plates,<br/>delete raw frames"]
-    FP --> RS["A5 Recognition<br/>IF-04 contract"]
-    RS <-->|"JSON Schema request"| M[("Vision model<br/>Ollama qwen3.5, or<br/>recorded replay")]
-    RS --> CK["A6 Checker<br/>flags, catalog check,<br/>blind sample, priority"]
-    CK --> RE["A7 Reconciliation<br/>NEW / UNCHANGED / CHANGED /<br/>REMOVED / CONFLICT"]
-    RE -->|"hide if REMOVED or CHANGED"| PB
-    RE --> RW["A8 Review<br/>P3 console"]
-    RV(("Reviewer")) --> RW
-    RW -->|"approve / correct / reject"| PB["A9 Publication<br/>only writer of inventory"]
-    PB --> P1["P1 Customer portal<br/>whitelisted fields only"]
-    AU[("A11 Audit log<br/>hash-chained")]
-    FP -.-> AU
-    RS -.-> AU
-    RE -.-> AU
-    RW -.-> AU
-    PB -.-> AU
+%%{init: {"themeVariables": {"fontSize": "18px"}, "flowchart": {"nodeSpacing": 45, "rankSpacing": 55}}}%%
+flowchart TB
+    subgraph EDGE["Edge tier (simulated)"]
+        SIM["Capture Simulator<br/>stands in for drone and dock"]
+    end
+    subgraph APP["Cloud server: application layer"]
+        IN["A3 Ingest<br/>exactly-once upload"]
+        FP["A4 Frame Prep<br/>quality gate, black out faces and plates,<br/>delete raw frames"]
+        RS["A5 Recognition<br/>IF-04 contract"]
+        CK["A6 Checker<br/>flags, catalog, blind sample, priority"]
+        RE["A7 Reconciliation<br/>NEW / UNCHANGED / CHANGED / REMOVED / CONFLICT"]
+        RW["A8 Review<br/>version check, reasons, blind items"]
+        PB["A9 Publication<br/>only writer of the inventory"]
+    end
+    subgraph DATA["Data layer"]
+        DB[("SQLite<br/>inventory, candidates, proposals,<br/>A11 hash-chained audit log")]
+    end
+    subgraph PRES["Presentation layer"]
+        P3["P3 Review console"]
+        P1["P1 Customer portal<br/>and vehicle pages"]
+    end
+    M[("Vision model<br/>Ollama qwen3.5,<br/>or recorded replay")]
+    RV(("Reviewer"))
+    CU(("Customer"))
+
+    SIM -->|"IF-03 manifest, frames, commit"| IN
+    IN --> FP --> RS --> CK --> RE
+    RS <-->|"JSON Schema request"| M
+    RE -->|"proposal"| RW
+    RE -->|"hide at once if REMOVED or CHANGED"| PB
+    RV --> P3 -->|"approve / correct / reject"| RW
+    RW --> PB
+    PB --> DB
+    DB -->|"reviewed vehicles and their photos only"| P1
+    CU --> P1
 ```
 
 One survey goes through these steps:
@@ -57,8 +74,9 @@ One survey goes through these steps:
    photo the reviewer looked at. Each vehicle has a read-only page with the redacted photo the reviewer approved
    (CH-16). Confidences, flags, and reviewer comments never reach customers.
 
-Design details are in Assignment 2 (Sections 7 and 8); changes made while building are CH-07 to CH-14 in
-[docs/development-log.md](docs/development-log.md).
+Design details are in Assignment 2 (Sections 7 and 8); changes made while building are CH-07 to CH-16 in
+[docs/development-log.md](docs/development-log.md). How the prototype was built, stage by stage, with every design
+decision and who made it, is in [HANDOFF.md](HANDOFF.md).
 
 ## What is built and what is not
 
@@ -67,7 +85,7 @@ Design details are in Assignment 2 (Sections 7 and 8); changes made while buildi
 | Drone, dock, safety interlock, mission scheduling (E1–E3, A1, A2) | **Simulated.** The Capture Simulator plays the ground station's side of the upload contract with fault injection. No interlock or mission state machine. |
 | Ingest, frame prep, recognition, checker, reconciliation, review, publication, audit (A3–A9, A11) | **Built** and tested |
 | Customer portal (P1) with a read-only vehicle page and photo, review console (P3) | **Built** as server-rendered pages |
-| Staff console (P2), operations dashboard (P4), notifications (A10), export and training pairs (A12) | Not built |
+| Staff inventory console for manual database review (P2), operations dashboard (P4), notifications (A10), export and training pairs (A12) | Not built |
 | Publication mode | REVIEW_ALL only. Switching to THRESHOLD is refused by design (no accuracy floor or accepted model). |
 
 ## Run it
