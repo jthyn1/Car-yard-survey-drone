@@ -104,6 +104,20 @@ CREATE TABLE IF NOT EXISTS proposal (
     CHECK ((prior_entry_id IS NULL) = (classification = 'NEW'))
 );
 
+-- Written only by app/review.py (A8). One row per review action; action_id makes a retry harmless (IF-06).
+CREATE TABLE IF NOT EXISTS review_action (
+    action_id   TEXT PRIMARY KEY,
+    proposal_id TEXT NOT NULL REFERENCES proposal (proposal_id),
+    action      TEXT NOT NULL CHECK (action IN ('APPROVE', 'CORRECT', 'REJECT', 'CONFIRM_REMOVAL', 'REVERT_HIDE')),
+    changes     TEXT NOT NULL,
+    reason_code TEXT,
+    comment     TEXT,
+    reviewer_id TEXT NOT NULL,
+    blind       INTEGER NOT NULL CHECK (blind IN (0, 1)),
+    ts          TEXT NOT NULL,
+    CHECK (action NOT IN ('REJECT', 'REVERT_HIDE') OR (reason_code IS NOT NULL AND reason_code != ''))
+);
+
 -- Written only by app/checker.py (A1 configuration, prototype subset). Changes are audited.
 CREATE TABLE IF NOT EXISTS config (
     key   TEXT PRIMARY KEY,

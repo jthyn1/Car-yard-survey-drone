@@ -7,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from app import db, ingest, pipeline
+from app import checker, db, ingest, pipeline, publication, review
 from app.errors import ApiError
 
 app = FastAPI(title="Car Yard Survey")
@@ -39,6 +39,22 @@ def device_id(x_device_key: str = Header(None)):
         if x_device_key and key and hmac.compare_digest(key, x_device_key):
             return dev
     raise ApiError(401, "UNAUTHENTICATED", "unknown device key")
+
+
+def staff(x_role_token: str = Header(None)):
+    """CH-08 simple role tokens. ROLE_TOKENS looks like 'reviewer:r1:token1,administrator:admin1:token2'.
+    Returns (role, user_id); the user ID becomes the actor in the audit log (DD-10)."""
+    for entry in os.environ.get("ROLE_TOKENS", "").split(","):
+        parts = entry.split(":")
+        if len(parts) == 3 and x_role_token and parts[2] and hmac.compare_digest(parts[2], x_role_token):
+            return parts[0], parts[1]
+    raise ApiError(401, "UNAUTHENTICATED", "unknown role token")
+
+
+def reviewer(who=Depends(staff)):
+    if who[0] != "reviewer":
+        raise ApiError(403, "FORBIDDEN", "reviewer role required")
+    return f"reviewer:{who[1]}"
 
 
 @app.get("/health")
@@ -88,4 +104,56 @@ def commit_upload(upload_id: str, dev=Depends(device_id), conn=Depends(get_conn)
     result = ingest.commit(conn, dev, upload_id)
     pipeline.run(conn, upload_id)  # PR-02: processing starts only after commit
     return {"result": result}
+
+# --- IF-06 / IF-08 review (P3) ---
+
+class Change(BaseModel):
+    field: str
+    new_value: str | int | None
+
+
+class ReviewAction(BaseModel):
+    schema_version: str
+    action_id: str = Field(min_length=1)
+    expected_version: int
+    action: str = Field(pattern="^(APPROVE|CORRECT|REJECT|CONFIRM_REMOVAL|REVERT_HIDE)$")
+    changes: list[Change] = []
+    reason_code: str | None = None
+    comment: str | None = None
+
+
+@app.get("/review/queue")
+def review_queue(who=Depends(reviewer), conn=Depends(get_conn)):
+    return {"items": review.queue(conn)}
+
+
+@app.get("/review/proposals/{proposal_id}")
+def review_detail(proposal_id: str, who=Depends(reviewer), conn=Depends(get_conn)):
+    return review.detail(conn, proposal_id)
+
+
+@app.post("/review/proposals/{proposal_id}/actions")
+def review_action(proposal_id: str, body: ReviewAction, who=Depends(reviewer), conn=Depends(get_conn)):
+    return review.act(conn, proposal_id, body.model_dump(), who)
+
+
+# --- administration (P4 subset) ---
+
+class ModeChange(BaseModel):
+    mode: str
+
+
+@app.post("/admin/publication-mode")
+def change_mode(body: ModeChange, who=Depends(staff), conn=Depends(get_conn)):
+    checker.set_publication_mode(conn, body.mode, f"{who[0]}:{who[1]}", who[0])
+    return {"publication_mode": checker.publication_mode(conn)}
+
+
+# --- IF-07 public availability (P1) ---
+
+@app.get("/public/vehicles")
+def public_vehicles(make: str | None = None, model: str | None = None, year: int | None = None,
+                    conn=Depends(get_conn)):
+    return {"results": publication.public_search(conn, make, model, year)}
+
 # verified 2026-12-04
