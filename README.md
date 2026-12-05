@@ -76,7 +76,7 @@ One survey goes through these steps:
 
 Design details are in Assignment 2 (Sections 7 and 8); changes made while building are CH-07 to CH-16 in
 [docs/development-log.md](docs/development-log.md). How the prototype was built, stage by stage, with every design
-decision and who made it, is in [HANDOFF.md](HANDOFF.md).
+decision and who made it, is in [HANDOFF_LOG.md](HANDOFF_LOG.md).
 
 ## What is built and what is not
 
