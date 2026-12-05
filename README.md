@@ -5,9 +5,6 @@ A simulated drone photographs each stall; the cloud side redacts the photos, has
 each stall, compares that with the published list, and puts every change in front of a person. **Nothing reaches the
 customer view until a reviewer approves it.**
 
-CEN 4010 Final Project, continuing Assignments 1 and 2. Author: Jeremy Thyn.
-Repository: <https://github.com/jthyn1/Car-yard-survey-drone>
-
 ## Why
 
 At the partner yard, the record of which vehicles are on the lot is written once at intake and never updated as
@@ -74,7 +71,7 @@ One survey goes through these steps:
    photo the reviewer looked at. Each vehicle has a read-only page with the redacted photo the reviewer approved
    (CH-16). Confidences, flags, and reviewer comments never reach customers.
 
-Design details are in Assignment 2 (Sections 7 and 8); changes made while building are CH-07 to CH-16 in
+Changes made while building are CH-07 to CH-16 in
 [docs/development-log.md](docs/development-log.md). How the prototype was built, stage by stage, with every design
 decision and who made it, is in [HANDOFF_LOG.md](HANDOFF_LOG.md).
 
