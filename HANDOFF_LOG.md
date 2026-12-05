@@ -106,10 +106,11 @@ says it was the AI's call.
   model behind IF-04 through an OpenAI-compatible adapter, no paid API (CH-09); record/replay tests (CH-10); one combined
   development log; scenario tables as evidence; PR-01 (upload only for a FLOWN mission) on hold (CH-11).
 
-### D1 — Time budget  (2026-12-04)
-- Question: time left before due date
-- Options: A) ~2 days B) 3–5 days C) a week+
-- Chosen: A — core slice only, kept tight; leave a day for README + report. Build-outs 2–5 skipped.
+### D1 — Scope  (2026-12-04)
+- Question: how far to build before submission
+- Options: A) core slice only B) core slice plus some build-outs C) every build-out
+- Chosen: A — rapid prototyping for a working product, instead of endlessly building; time kept for the README and
+  report. Build-outs 2–5 skipped.
 
 ### D2 — J02/J03 ground truth  (2026-12-04)
 - Options: A) UNKNOWN B) author labels them
