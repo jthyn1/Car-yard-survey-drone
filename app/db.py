@@ -87,6 +87,23 @@ CREATE TABLE IF NOT EXISTS candidate (
     CHECK ((status = 'not-surveyed') = (not_surveyed_reason IS NOT NULL))
 );
 
+-- Reconciliation proposal (A2 Section 7.4). Created by app/reconciliation.py (A7); decided by the review workflow (A8).
+CREATE TABLE IF NOT EXISTS proposal (
+    proposal_id         TEXT PRIMARY KEY,
+    candidate_id        TEXT NOT NULL UNIQUE REFERENCES candidate (candidate_id),
+    stall_id            TEXT NOT NULL,
+    classification      TEXT NOT NULL CHECK (classification IN ('UNCHANGED', 'NEW', 'CHANGED', 'REMOVED', 'CONFLICT')),
+    prior_entry_id      TEXT REFERENCES inventory_entry (entry_id),
+    prior_entry_version INTEGER,
+    hide_applied        INTEGER NOT NULL CHECK (hide_applied IN (0, 1)),
+    priority            INTEGER NOT NULL,
+    status              TEXT NOT NULL CHECK (status IN ('open', 'decided')),
+    version             INTEGER NOT NULL,
+    created_at          TEXT NOT NULL,
+    CHECK (hide_applied = 0 OR classification IN ('CHANGED', 'REMOVED')),
+    CHECK ((prior_entry_id IS NULL) = (classification = 'NEW'))
+);
+
 -- Written only by app/checker.py (A1 configuration, prototype subset). Changes are audited.
 CREATE TABLE IF NOT EXISTS config (
     key   TEXT PRIMARY KEY,

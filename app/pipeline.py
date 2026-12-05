@@ -1,5 +1,5 @@
 """Runs the cloud pipeline for one committed upload, synchronously (CH-08): A4 -> A5 -> A6 -> A7."""
-from app import checker, frameprep, recognition
+from app import checker, frameprep, reconciliation, recognition
 
 
 def run(conn, upload_id, adapter=None):
@@ -12,3 +12,6 @@ def run(conn, upload_id, adapter=None):
     for row in conn.execute("SELECT candidate_id FROM candidate WHERE upload_id = ?"
                             " AND status IN ('recognized', 'recognition-error')", (upload_id,)).fetchall():
         checker.check(conn, row["candidate_id"], catalog)
+    for row in conn.execute("SELECT candidate_id FROM candidate WHERE upload_id = ? AND status = 'pending-review'",
+                            (upload_id,)).fetchall():
+        reconciliation.reconcile(conn, row["candidate_id"])
