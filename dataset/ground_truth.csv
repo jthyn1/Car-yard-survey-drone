@@ -1,0 +1,20 @@
+image_id,occupancy,make,model,year_from,year_to,color,condition,label_source
+V01,OCCUPIED,Honda,Civic,2006,2008,,,commons-title
+V02,OCCUPIED,Toyota,Camry,2005,2005,,,commons-title
+V03,OCCUPIED,Ford,F-150,2004,2007,,,commons-title
+V04,OCCUPIED,Chevrolet,Silverado 2500HD,2005,2005,,,commons-title
+V05,OCCUPIED,Nissan,Altima,2005,2006,,,commons-title
+V06,OCCUPIED,Toyota,Corolla,2007,2010,,,commons-title
+V07,OCCUPIED,Ford,Taurus,2002,2002,,,commons-title
+V08,OCCUPIED,Dodge,Grand Caravan,2005,2007,,,commons-title
+V09,OCCUPIED,Jeep,Grand Cherokee,2000,2000,,,commons-title
+V10,OCCUPIED,Chevrolet,Impala,2008,2008,,,commons-title
+V11,OCCUPIED,Ford,Explorer Sport,2001,2003,,,commons-title
+J01,OCCUPIED,Chevrolet,Camaro,UNKNOWN,UNKNOWN,,,commons-title
+J02,OCCUPIED,UNKNOWN,UNKNOWN,UNKNOWN,UNKNOWN,,,author (D2)
+J03,OCCUPIED,UNKNOWN,UNKNOWN,UNKNOWN,UNKNOWN,,,author (D2)
+E01,EMPTY,,,,,,,commons-title
+E02,EMPTY,,,,,,,commons-title
+P01,OCCUPIED,UNKNOWN,UNKNOWN,UNKNOWN,UNKNOWN,,,commons-title
+P02,OCCUPIED,Oldsmobile,Cutlass wagon,1972,1972,,,commons-title
+P03,OCCUPIED,UNKNOWN,UNKNOWN,UNKNOWN,UNKNOWN,,,commons-title
