@@ -3,6 +3,17 @@ services:
     build: .
     ports:
       - "127.0.0.1:8000:8000"
+    environment:
+      # Demo-only secrets for a local prototype. Change them before running anywhere else.
+      DEVICE_KEYS: "GS-01:demo-device-key"
+      ROLE_TOKENS: "reviewer:r1:demo-reviewer,reviewer:demo-script:demo-script-token,administrator:admin1:demo-admin"
+      # replay = recorded model responses (no GPU needed); live or record = call MODEL_BASE_URL
+      MODEL_MODE: "${MODEL_MODE:-replay}"
+      MODEL_BASE_URL: "${MODEL_BASE_URL:-http://host.docker.internal:11434/v1}"
+      MODEL_NAME: "${MODEL_NAME:-qwen3.5-4b-16k}"
+      MODEL_API_KEY: "${MODEL_API_KEY:-}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - data:/srv/data
 volumes:

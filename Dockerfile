@@ -8,4 +8,5 @@ COPY tests ./tests
 COPY tools ./tools
 COPY dataset ./dataset
 COPY fixtures ./fixtures
+COPY scenarios ./scenarios
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

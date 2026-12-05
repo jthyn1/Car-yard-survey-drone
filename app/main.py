@@ -7,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from app import auth, checker, db, ingest, pipeline, publication, review, views
+from app import auth, checker, db, history, ingest, pipeline, publication, review, views
 from app.db import get_conn  # noqa: F401  (tests override this dependency)
 from app.errors import ApiError
 
@@ -127,6 +127,12 @@ def review_detail(proposal_id: str, who=Depends(reviewer), conn=Depends(get_conn
 @app.post("/review/proposals/{proposal_id}/actions")
 def review_action(proposal_id: str, body: ReviewAction, who=Depends(reviewer), conn=Depends(get_conn)):
     return review.act(conn, proposal_id, body.model_dump(), who)
+
+
+@app.get("/review/stalls/{stall_id}/history")
+def stall_history(stall_id: str, who=Depends(reviewer), conn=Depends(get_conn)):
+    """E-07: every audited event for one stall, oldest first."""
+    return {"stall_id": stall_id, "events": history.stall_history(conn, stall_id)}
 
 
 # --- administration (P4 subset) ---

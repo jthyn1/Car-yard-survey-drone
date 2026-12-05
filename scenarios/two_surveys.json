@@ -1,0 +1,50 @@
+{
+  "description": "Two surveys of section A, two weeks apart. Images are dataset IDs (dataset/data-register.md). Review decisions are what a reviewer who knows the ground truth would do; they are applied only by `demo review`, never by the system.",
+  "section_id": "SEC-A",
+  "device_id": "GS-01",
+  "surveys": [
+    {
+      "mission_id": "survey-1",
+      "date": "2026-11-01",
+      "stalls": {"A-01": "V01", "A-02": "V03", "A-03": "V09", "A-04": "V05", "A-05": "J02",
+                 "A-06": "P02", "A-07": "V10", "A-08": "E02", "A-09": "V04", "A-10": "V06"},
+      "image_faults": {"A-09": "blur"},
+      "transport_faults": {"drop_after": 4, "corrupt": ["survey-1-A-02"]},
+      "review": {
+        "A-01": {"action": "APPROVE"},
+        "A-02": {"action": "APPROVE"},
+        "A-03": {"action": "APPROVE"},
+        "A-04": {"action": "APPROVE"},
+        "A-05": {"action": "REJECT", "reason_code": "NEEDS_YARD_CHECK", "comment": "No badges visible; ask yard staff"},
+        "A-06": {"action": "CORRECT", "comment": "Rear badge reads Oldsmobile",
+                 "changes": {"make": "Oldsmobile", "model": "Cutlass wagon", "year_from": 1972, "year_to": 1972,
+                             "color": "beige", "condition": "MOSTLY_INTACT"}},
+        "A-07": {"action": "CORRECT", "changes": {"color": "black"}, "comment": "Paint is black, not gray"},
+        "A-10": {"action": "APPROVE"}
+      }
+    },
+    {
+      "mission_id": "survey-2",
+      "date": "2026-11-15",
+      "stalls": {"A-01": "V01", "A-02": "E02", "A-03": "V07", "A-04": "V05", "A-05": "J03",
+                 "A-06": "P02", "A-07": "V10", "A-08": "V08", "A-09": "E01", "A-10": "V06", "A-11": "V11"},
+      "image_faults": {"A-04": "overexpose"},
+      "transport_faults": {"duplicate": true, "reverse": true},
+      "review": {
+        "A-01": {"action": "APPROVE"},
+        "A-02": {"action": "CONFIRM_REMOVAL", "comment": "Crushed last week"},
+        "A-03": {"action": "APPROVE"},
+        "A-05": {"action": "REJECT", "reason_code": "NEEDS_YARD_CHECK", "comment": "Front end missing; make not certain"},
+        "A-06": {"action": "REVERT_HIDE", "reason_code": "CAR_STILL_THERE", "comment": "Same Oldsmobile; AI misread it"},
+        "A-07": {"action": "CORRECT", "changes": {"color": "black"}, "comment": "Still the black Impala"},
+        "A-08": {"action": "CORRECT", "comment": "Recognition failed; labeled by hand",
+                 "changes": {"make": "Dodge", "model": "Grand Caravan", "year_from": 2005, "year_to": 2007,
+                             "color": "white", "condition": "MOSTLY_INTACT"}},
+        "A-10": {"action": "APPROVE"},
+        "A-11": {"action": "CORRECT", "comment": "Blind item",
+                 "changes": {"make": "Ford", "model": "Explorer Sport", "year_from": 2001, "year_to": 2003,
+                             "color": "white", "condition": "MOSTLY_INTACT"}}
+      }
+    }
+  ]
+}
