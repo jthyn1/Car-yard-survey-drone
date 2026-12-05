@@ -1,0 +1,12 @@
+{
+  "components_requested": false,
+  "inference_ms": 35944,
+  "model_version": "qwen3.5-4b-16k+p2",
+  "response": {
+    "content": "{\n  \"occupancy\": {\n    \"value\": \"OCCUPIED\",\n    \"confidence\": 1\n  },\n  \"make\": {\n    \"value\": \"Chevrolet\",\n    \"confidence\": 0.95\n  },\n  \"model\": {\n    \"value\": \"Impala\",\n    \"confidence\": 0.9\n  },\n  \"year_range\": {\n    \"value\": {\"from\": 2006, \"to\": 2013},\n    \"confidence\": 0.85\n  },\n  \"color\": {\n    \"value\": \"gray\",\n    \"confidence\": 0.8\n  },\n  \"condition\": {\n    \"value\": \"MOSTLY_INTACT\",\n    \"confidence\": 0.95\n  }\n}",
+    "finish_reason": "stop"
+  },
+  "views": [
+    "overhead"
+  ]
+}

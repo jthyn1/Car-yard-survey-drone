@@ -1,0 +1,12 @@
+{
+  "components_requested": false,
+  "inference_ms": 20495,
+  "model_version": "qwen3.5-4b-16k+p2",
+  "response": {
+    "content": "{\n  \"occupancy\": {\n    \"value\": \"OCCUPIED\",\n    \"confidence\": 1.0\n  },\n  \"make\": {\n    \"value\": \"Jeep\",\n    \"confidence\": 1.0\n  },\n  \"model\": {\n    \"value\": \"Grand Cherokee\",\n    \"confidence\": 1.0\n  },\n  \"year_range\": {\n    \"value\": {\"from\": 1999, \"to\": 2004},\n    \"confidence\": 0.95\n  },\n  \"color\": {\n    \"value\": \"white\",\n    \"confidence\": 1.0\n  },\n  \"condition\": {\n    \"value\": \"MOSTLY_INTACT\",\n    \"confidence\": 1.0\n  }\n}",
+    "finish_reason": "stop"
+  },
+  "views": [
+    "overhead"
+  ]
+}

@@ -51,7 +51,7 @@ def test_usable_frame_is_redacted_kept_and_raw_deleted(env):
     conn, staging, redacted = env
     cands = survey(env, [frame("f-1", "A-01", image("V01"))])
     c = cands["A-01"]
-    assert c["status"] == "prepared" and c["not_surveyed_reason"] is None
+    assert c["status"] != "not-surveyed" and c["not_surveyed_reason"] is None  # prepared, then sent to recognition
     image_id = json.loads(c["crop_refs"])["overhead"]
     assert (redacted / f"{image_id}.jpg").exists()
     assert staged_files(staging) == []  # PR-03: nothing raw remains
@@ -74,7 +74,7 @@ def test_one_bad_frame_does_not_lose_the_stall(env):
     cands = survey(env, [frame("f-1", "A-01", blur(image("V03"), sigma=4), second=1),
                          frame("f-2", "A-01", image("V03"), second=2)])
     c = cands["A-01"]
-    assert c["status"] == "prepared"
+    assert c["status"] != "not-surveyed"
     assert len(json.loads(c["frame_refs"])) == 1
     assert c["capture_ts"] == "2026-10-12T11:31:02Z"  # time of the frame actually used
 
@@ -133,7 +133,7 @@ def test_every_candidate_is_audited(env):
     conn, _, _ = env
     survey(env, [frame("f-1", "A-01", image("V07")), frame("f-2", "A-02", blur(image("V08"), sigma=4))])
     actions = [r[0] for r in conn.execute("SELECT action FROM audit_log WHERE entity_type = 'candidate'")]
-    assert actions == ["PREPARE", "PREPARE"]
+    assert actions.count("PREPARE") == 2
     assert audit.verify(conn) is None
 
 

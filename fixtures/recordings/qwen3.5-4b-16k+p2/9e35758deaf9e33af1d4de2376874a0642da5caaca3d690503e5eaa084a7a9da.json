@@ -1,0 +1,12 @@
+{
+  "components_requested": true,
+  "inference_ms": 70551,
+  "model_version": "qwen3.5-4b-16k+p2",
+  "response": {
+    "content": "{\n  \"occupancy\": {\n    \"value\": \"OCCUPIED\",\n    \"confidence\": 1.0\n  },\n  \"make\": {\n    \"value\": \"AMC\",\n    \"confidence\": 0.95\n  },\n  \"model\": {\n    \"value\": \"Trans Am\",\n    \"confidence\": 0.9\n  },\n  \"year_range\": {\n    \"value\": {\"from\": 1978, \"to\": 1983},\n    \"confidence\": 0.85\n  },\n  \"color\": {\n    \"value\": \"red\",\n    \"confidence\": 1.0\n  },\n  \"condition\": {\n    \"value\": \"PARTIALLY_STRIPPED\",\n    \"confidence\": 0.9\n  },\n  \"engine_bay\": {\n    \"value\": \"PRESENT\",\n    \"confidence\": 1.0\n  },\n  \"transmission_area\": {\n    \"value\": \"PRESENT\",\n    \"confidence\": 0.8\n  }\n}",
+    "finish_reason": "stop"
+  },
+  "views": [
+    "engine_bay"
+  ]
+}

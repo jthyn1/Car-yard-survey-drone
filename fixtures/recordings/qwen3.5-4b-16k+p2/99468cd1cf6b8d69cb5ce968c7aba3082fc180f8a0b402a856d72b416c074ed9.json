@@ -1,0 +1,12 @@
+{
+  "components_requested": false,
+  "inference_ms": 22871,
+  "model_version": "qwen3.5-4b-16k+p2",
+  "response": {
+    "content": "{\n  \"occupancy\": {\"value\": \"OCCUPIED\", \"confidence\": 1.0},\n  \"make\": {\"value\": \"Honda\", \"confidence\": 1.0},\n  \"model\": {\"value\": \"Civic\", \"confidence\": 1.0},\n  \"year_range\": {\"value\": {\"from\": 2006, \"to\": 2011}, \"confidence\": 1.0},\n  \"color\": {\"value\": \"white\", \"confidence\": 1.0},\n  \"condition\": {\"value\": \"MOSTLY_INTACT\", \"confidence\": 1.0}\n}",
+    "finish_reason": "stop"
+  },
+  "views": [
+    "overhead"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "components_requested": false,
+  "inference_ms": 32623,
+  "model_version": "qwen3.5-4b-16k+p2",
+  "response": {
+    "content": "{\"occupancy\": {\"value\": \"NOT_DETERMINABLE\", \"confidence\": 0}}",
+    "finish_reason": "stop"
+  },
+  "views": [
+    "overhead"
+  ]
+}

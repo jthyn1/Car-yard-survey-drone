@@ -1,0 +1,12 @@
+{
+  "components_requested": false,
+  "inference_ms": 69717,
+  "model_version": "qwen3.5-4b-16k+p2",
+  "response": {
+    "content": "{\n  \"occupancy\": {\"value\": \"OCCUPIED\", \"confidence\": 1.0},\n  \"make\": {\"value\": \"Ford\", \"confidence\": 0.95},\n  \"model\": {\"value\": \"Taurus\", \"confidence\": 0.95},\n  \"year_range\": {\"value\": {\"from\": 1997, \"to\": 2007}, \"confidence\": 0.9},\n  \"color\": {\"value\": \"red\", \"confidence\": 0.95},\n  \"condition\": {\"value\": \"MOSTLY_INTACT\", \"confidence\": 0.9}\n}",
+    "finish_reason": "stop"
+  },
+  "views": [
+    "overhead"
+  ]
+}

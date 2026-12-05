@@ -7,4 +7,5 @@ COPY simulator ./simulator
 COPY tests ./tests
 COPY tools ./tools
 COPY dataset ./dataset
+COPY fixtures ./fixtures
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

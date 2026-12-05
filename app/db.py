@@ -73,7 +73,13 @@ CREATE TABLE IF NOT EXISTS candidate (
     crop_refs           TEXT NOT NULL,
     capture_ts          TEXT NOT NULL,
     prep_version        TEXT NOT NULL,
+    ai_fields           TEXT,  -- A5: IF-04 field values after abstention (JSON)
+    model_version       TEXT,
+    recognition_error   TEXT,
+    inference_ms        INTEGER,
     UNIQUE (mission_id, stall_id),
+    CHECK (status != 'recognized' OR (ai_fields IS NOT NULL AND model_version IS NOT NULL)),
+    CHECK (status != 'recognition-error' OR (ai_fields IS NULL AND recognition_error IS NOT NULL)),
     CHECK ((status = 'not-surveyed') = (not_surveyed_reason IS NOT NULL))
 );
 

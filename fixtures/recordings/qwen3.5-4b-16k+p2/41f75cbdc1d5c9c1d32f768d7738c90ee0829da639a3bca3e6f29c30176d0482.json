@@ -1,0 +1,12 @@
+{
+  "components_requested": false,
+  "inference_ms": 23024,
+  "model_version": "qwen3.5-4b-16k+p2",
+  "response": {
+    "content": "{\n  \"occupancy\": {\n    \"value\": \"OCCUPIED\",\n    \"confidence\": 1.0\n  },\n  \"make\": {\n    \"value\": \"Toyota\",\n    \"confidence\": 1.0\n  },\n  \"model\": {\n    \"value\": \"Corolla\",\n    \"confidence\": 1.0\n  },\n  \"year_range\": {\n    \"value\": {\"from\": 2006, \"to\": 2013},\n    \"confidence\": 0.95\n  },\n  \"color\": {\n    \"value\": \"white\",\n    \"confidence\": 1.0\n  },\n  \"condition\": {\n    \"value\": \"MOSTLY_INTACT\",\n    \"confidence\": 1.0\n  }\n}",
+    "finish_reason": "stop"
+  },
+  "views": [
+    "overhead"
+  ]
+}

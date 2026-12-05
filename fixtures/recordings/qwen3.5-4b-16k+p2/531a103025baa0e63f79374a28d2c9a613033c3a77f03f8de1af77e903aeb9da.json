@@ -1,0 +1,12 @@
+{
+  "components_requested": false,
+  "inference_ms": 26122,
+  "model_version": "qwen3.5-4b-16k+p2",
+  "response": {
+    "content": "{\n  \"occupancy\": {\n    \"value\": \"OCCUPIED\",\n    \"confidence\": 1.0\n  },\n  \"make\": {\n    \"value\": \"Chevrolet\",\n    \"confidence\": 1.0\n  },\n  \"model\": {\n    \"value\": \"Silverado 2500HD\",\n    \"confidence\": 0.95\n  },\n  \"year_range\": {\n    \"value\": {\n      \"from\": 1999,\n      \"to\": 2006\n    },\n    \"confidence\": 0.9\n  },\n  \"color\": {\n    \"value\": \"silver\",\n    \"confidence\": 0.95\n  },\n  \"condition\": {\n    \"value\": \"MOSTLY_INTACT\",\n    \"confidence\": 0.95\n  }\n}",
+    "finish_reason": "stop"
+  },
+  "views": [
+    "overhead"
+  ]
+}
