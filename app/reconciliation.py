@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime, timezone
 
 from app import audit, checker, publication
-from app.status import CandidateStatus
+from app.status import CandidateStatus, Visibility
 
 ACTOR = "service:reconciliation"
 
@@ -50,16 +50,28 @@ def reconcile(conn, candidate_id):
         return None
     if conn.execute("SELECT 1 FROM proposal WHERE candidate_id = ?", (candidate_id,)).fetchone():
         return None
-    entry = conn.execute("SELECT * FROM inventory_entry WHERE stall_id = ? AND visibility = 'active'",
-                         (cand["stall_id"],)).fetchone()
     fields = json.loads(cand["ai_fields"]) if cand["ai_fields"] else None
-    classification = classify(fields, entry)
+    open_before = conn.execute("SELECT 1 FROM proposal WHERE stall_id = ? AND status = 'open'",
+                               (cand["stall_id"],)).fetchone()
+    if open_before:
+        # D28 (author's choice): an earlier survey of this stall is still undecided, so the two observations are not
+        # compared automatically. A person sorts them out: CONFLICT against the stall's car (even if hidden), or NEW
+        # if the stall has none. Priority 1 via OPEN_PROPOSAL. No hide: the earlier proposal already decided that.
+        entry = conn.execute("SELECT * FROM inventory_entry WHERE stall_id = ? AND visibility != ?",
+                             (cand["stall_id"], Visibility.REMOVED)).fetchone()
+        classification = "CONFLICT" if entry else "NEW"
+    else:
+        entry = conn.execute("SELECT * FROM inventory_entry WHERE stall_id = ? AND visibility = 'active'",
+                             (cand["stall_id"],)).fetchone()
+        classification = classify(fields, entry)
     with conn:
         if classification is None:  # no proposal; the observation is still recorded
             audit.append(conn, "candidate", candidate_id, "OBSERVE", ACTOR,
                          after={"stall_id": cand["stall_id"], "occupancy": fields["occupancy"]["value"]})
             return None
         flags = set(json.loads(cand["flags"]))
+        if open_before:
+            flags.add("OPEN_PROPOSAL")
         if classification == "UNCHANGED" and fields["color"]["value"] != entry["color"]:
             flags.add("COLOR_DIFF")  # DD-14: color alone never makes a vehicle CHANGED
         hide = classification in ("REMOVED", "CHANGED")

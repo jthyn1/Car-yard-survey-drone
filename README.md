@@ -147,7 +147,7 @@ docker compose run --rm -e MODEL_MODE=record -v "$PWD/fixtures:/srv/fixtures" ap
 ## Test it
 
 ```bash
-docker compose run --rm app python -m pytest -q        # 169 tests, about 15 seconds
+docker compose run --rm app python -m pytest -q        # 173 tests, about 15 seconds
 ```
 
 The evidence tools run the same way, e.g. `docker compose run --rm app python -m tools.evaluate` (E-05 report) or

@@ -16,7 +16,7 @@ RULESET_VERSION = "rules-1.0"
 ACTOR = f"service:checker/{RULESET_VERSION}"
 
 FLAGS = {"LOW_CONFIDENCE", "UNKNOWN_FIELD", "NOT_DETERMINABLE", "PLAUSIBILITY_FAIL", "NOT_IN_CATALOG", "ANTIQUE",
-         "SCHEMA_INCOMPLETE", "COLOR_DIFF", "BLIND_SAMPLE"}
+         "SCHEMA_INCOMPLETE", "COLOR_DIFF", "BLIND_SAMPLE", "OPEN_PROPOSAL"}
 VEHICLE_FIELDS = ("make", "model", "year_range", "color", "condition")
 
 # PR-11 blind review share, chosen by the author (development log, 2026-12-04).
@@ -91,7 +91,7 @@ def check(conn, candidate_id, catalog):
 def priority(flags, classification):
     """PR-10, 1 = reviewed first. BLIND_SAMPLE is a sampling marker, not a problem, so it does not count as a flag."""
     problems = set(flags) - {"BLIND_SAMPLE"}
-    if classification == "CONFLICT" or "SCHEMA_INCOMPLETE" in problems:
+    if classification == "CONFLICT" or problems & {"SCHEMA_INCOMPLETE", "OPEN_PROPOSAL"}:
         return 1
     if classification in ("REMOVED", "CHANGED"):
         return 2

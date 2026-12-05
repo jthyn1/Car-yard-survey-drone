@@ -94,8 +94,13 @@ def act(conn, proposal_id, request, reviewer_id):
     prior = None
     if prop["prior_entry_id"]:
         prior = conn.execute("SELECT * FROM inventory_entry WHERE entry_id = ?", (prop["prior_entry_id"],)).fetchone()
-        if prior["version"] != prop["prior_entry_version"]:
-            raise ApiError(409, "VERSION_CONFLICT", "the published entry changed since this proposal was made")
+        # REJECT changes no inventory, so it stays possible on a stale proposal; otherwise one could never close it.
+        if prior["version"] != prop["prior_entry_version"] and action != "REJECT":
+            raise ApiError(409, "VERSION_CONFLICT", "the published entry changed since this proposal was made;"
+                                                    " REJECT this proposal if it is superseded")
+        if prior["visibility"] != "active" and action in ("APPROVE", "CORRECT") and cls in ("UNCHANGED", "CONFLICT"):
+            raise ApiError(409, "VERSION_CONFLICT", "this car is hidden by another open proposal for the stall;"
+                                                    " decide that one first")
 
     ai = None if blind else ai_vehicle(json.loads(cand["ai_fields"]) if cand["ai_fields"] else None)
     if action == "APPROVE" and ai is None:

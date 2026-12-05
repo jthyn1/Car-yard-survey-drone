@@ -72,12 +72,12 @@ def publish(conn, stall="B-14"):
                                        last_verified_at="2026-10-12T11:31:07+00:00")
 
 
-def candidate(conn, fields, flags=(), stall="B-14", cid="c-1"):
+def candidate(conn, fields, flags=(), stall="B-14", cid="c-1", mission="m-2"):
     conn.execute(
         "INSERT INTO candidate (candidate_id, mission_id, stall_id, upload_id, status, frame_refs, crop_refs,"
         " capture_ts, prep_version, ai_fields, model_version, flags, ruleset_version)"
-        " VALUES (?, 'm-2', ?, 'u-1', 'pending-review', '[]', '{}', '2026-11-12T11:00:00Z', 'prep-1.0', ?, 'm', ?, 'r')",
-        (cid, stall, json.dumps(fields) if fields else None, json.dumps(list(flags))))
+        " VALUES (?, ?, ?, 'u-1', 'pending-review', '[]', '{}', '2026-11-12T11:00:00Z', 'prep-1.0', ?, 'm', ?, 'r')",
+        (cid, mission, stall, json.dumps(fields) if fields else None, json.dumps(list(flags))))
     conn.commit()
     return cid
 
@@ -165,3 +165,29 @@ def test_failure_after_the_hide_rolls_the_hide_back(conn, monkeypatch):
     assert entry(conn, eid)["visibility"] == "active"
     assert conn.execute("SELECT COUNT(*) FROM proposal").fetchone()[0] == 0
     assert [r[0] for r in conn.execute("SELECT action FROM audit_log")] == ["PUBLISH"]
+
+
+# D28: a stall surveyed again while an earlier proposal for it is still open goes to a person, not the decision table.
+
+def test_resurvey_of_a_hidden_car_is_a_top_priority_conflict(conn):
+    eid = publish(conn)
+    reconciliation.reconcile(conn, candidate(conn, EMPTY))                      # REMOVED: hidden, still open
+    hidden_version = entry(conn, eid)["version"]
+    p = proposal(conn, reconciliation.reconcile(conn, candidate(conn, seen(), cid="c-2", mission="m-3")))
+    assert p["classification"] == "CONFLICT" and p["priority"] == 1 and p["hide_applied"] == 0
+    assert p["prior_entry_id"] == eid and entry(conn, eid)["version"] == hidden_version   # not hidden twice
+    flags = json.loads(conn.execute("SELECT flags FROM candidate WHERE candidate_id = 'c-2'").fetchone()[0])
+    assert "OPEN_PROPOSAL" in flags
+
+
+def test_resurvey_of_an_empty_stall_still_reaches_review(conn):
+    eid = publish(conn)
+    reconciliation.reconcile(conn, candidate(conn, EMPTY))
+    p = proposal(conn, reconciliation.reconcile(conn, candidate(conn, EMPTY, cid="c-2", mission="m-3")))
+    assert p["classification"] == "CONFLICT" and p["prior_entry_id"] == eid    # used to make no proposal at all
+
+
+def test_two_open_new_proposals_for_one_stall(conn):
+    reconciliation.reconcile(conn, candidate(conn, seen()))
+    p = proposal(conn, reconciliation.reconcile(conn, candidate(conn, seen(), cid="c-2", mission="m-3")))
+    assert p["classification"] == "NEW" and p["priority"] == 1

@@ -218,3 +218,22 @@ def test_reviewer_identity_cannot_be_set_in_the_body(first_survey):
     client, conn = first_survey
     act(client, queue(client)["A-01"], "APPROVE", reviewer_id="reviewer:mallory")
     assert conn.execute("SELECT reviewer_id FROM review_action").fetchone()[0] == "reviewer:r1"
+
+
+def test_resurvey_before_review_is_sorted_out_by_a_person(first_survey):
+    """D28: survey 2 hides A-02's F-150 (REMOVED), survey 3 sees it again before anyone reviewed survey 2."""
+    client, conn = first_survey
+    act(client, queue(client)["A-02"], "APPROVE")
+    survey(client, "survey-2", {"A-02": "E02"}, "11-15")
+    removed = queue(client)["A-02"]
+    survey(client, "survey-3", {"A-02": "V03"}, "11-29")
+    items = [i for i in client.get("/review/queue", headers=REVIEWER).json()["items"] if i["stall_id"] == "A-02"]
+    conflict = items[0]
+    assert conflict["classification"] == "CONFLICT" and "OPEN_PROPOSAL" in conflict["flags"]
+    assert [i["classification"] for i in items] == ["CONFLICT", "REMOVED"]
+    r = act(client, conflict, "CORRECT", changes=CORRECTION)              # the car is hidden: decide REMOVED first
+    assert r.status_code == 409 and "decide that one first" in r.json()["message"]
+    assert act(client, removed, "REVERT_HIDE", reason_code="CAR_STILL_THERE").status_code == 200
+    assert act(client, conflict, "REJECT", reason_code="SUPERSEDED").status_code == 200   # stale, but closable
+    assert set(public(client)) == {"Row A, Stall 02"} and queue(client).get("A-02") is None
+    assert audit.verify(conn) is None
