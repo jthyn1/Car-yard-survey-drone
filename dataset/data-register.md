@@ -8,6 +8,19 @@ below, and is **not** covered by the repository's code license. No partner-yard 
 Other ground-truth fields (color, condition) are labeled by me, not by an AI tool (A2 Section 8.7). Labels are kept on the
 simulator side and are never sent to the cloud application (A2 Section 8.5).
 
+**Labeling guide** (`ground_truth.csv`). Every image is rated on one absolute scale, not relative to its group, because the
+model sees one image at a time. *Condition* describes parts availability, not appearance:
+
+| Condition | Rule |
+| --- | --- |
+| `MOSTLY_INTACT` | Body panels, glass, lights, wheels, and bumpers present; dents or a cracked windshield do not count |
+| `PARTIALLY_STRIPPED` | Some obvious parts gone (a headlight, bumper, door, wheels, or an emptied engine bay); most of the vehicle still there |
+| `HEAVILY_STRIPPED` | Most removable parts gone; a shell or close to it |
+
+A part that is not visible in the photo is not counted as missing. *Color* is the main body paint, one of: black, white,
+silver, gray, red, blue, green, brown, beige, gold, yellow, orange. A field that cannot be judged from the photo is
+`UNKNOWN` (for example, color in the black-and-white P01). Empty stalls (E01, E02) have no vehicle fields.
+
 **Known limitation.** These are mostly ground-level photos of intact cars, not low-altitude photos of salvage vehicles, so
 recognition accuracy on this set does not predict field accuracy (A2 RK-02, RK-10).
 
