@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Review queue{% endblock %}
+{% block header %}<h1>Review queue</h1>
+<span>{{ who }} <form class="inline" method="post" action="/console/logout"><button class="secondary">Sign out</button></form></span>{% endblock %}
+{% block content %}
+{% if message %}<p class="msg">{{ message }}</p>{% endif %}
+{% if items %}
+<table>
+  <tr><th>Priority</th><th>Stall</th><th>Proposal</th><th>AI says</th><th>Flags</th><th>Photo taken</th><th></th></tr>
+  {% for it in items %}
+  <tr>
+    <td>{{ it.priority }}</td>
+    <td>{{ it.stall_id }}</td>
+    <td>{{ it.classification }}{% if it.hide_applied %}<br><span class="note">hidden from customers</span>{% endif %}</td>
+    <td>{% if it.blind %}<span class="note">hidden (blind item)</span>
+        {% elif it.ai_fields and it.ai_fields.make %}{{ it.ai_fields.make.value }} {{ it.ai_fields.model.value }}
+        {% elif it.ai_fields %}{{ it.ai_fields.occupancy.value }}{% else %}<span class="note">no AI result</span>{% endif %}</td>
+    <td>{% for f in it.flags %}<span class="flag {{ f }}">{{ f }}</span>{% endfor %}</td>
+    <td>{{ it.capture_ts[:16].replace("T", " ") }}</td>
+    <td><a href="/console/proposals/{{ it.proposal_id }}">Review</a></td>
+  </tr>
+  {% endfor %}
+</table>
+<p class="note">Priority 1 is reviewed first: conflicts and failed recognition, then hidden removals and changes, then new vehicles with flags, new without flags, and unchanged.</p>
+{% else %}
+<p class="card">The queue is empty.</p>
+{% endif %}
+{% endblock %}

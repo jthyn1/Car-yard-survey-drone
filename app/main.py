@@ -7,10 +7,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from app import checker, db, ingest, pipeline, publication, review
+from app import auth, checker, db, ingest, pipeline, publication, review, views
+from app.db import get_conn  # noqa: F401  (tests override this dependency)
 from app.errors import ApiError
 
 app = FastAPI(title="Car Yard Survey")
+app.include_router(views.router)  # P1 customer portal and P3 review console (HTML)
 
 
 @app.exception_handler(ApiError)
@@ -24,14 +26,6 @@ def _schema_error(request, exc):
                         status_code=422)
 
 
-def get_conn():
-    conn = db.connect()
-    try:
-        yield conn
-    finally:
-        conn.close()
-
-
 def device_id(x_device_key: str = Header(None)):
     """Each ground station has its own key. DEVICE_KEYS looks like 'GS-01:secret1,GS-02:secret2'."""
     for pair in os.environ.get("DEVICE_KEYS", "").split(","):
@@ -42,13 +36,11 @@ def device_id(x_device_key: str = Header(None)):
 
 
 def staff(x_role_token: str = Header(None)):
-    """CH-08 simple role tokens. ROLE_TOKENS looks like 'reviewer:r1:token1,administrator:admin1:token2'.
-    Returns (role, user_id); the user ID becomes the actor in the audit log (DD-10)."""
-    for entry in os.environ.get("ROLE_TOKENS", "").split(","):
-        parts = entry.split(":")
-        if len(parts) == 3 and x_role_token and parts[2] and hmac.compare_digest(parts[2], x_role_token):
-            return parts[0], parts[1]
-    raise ApiError(401, "UNAUTHENTICATED", "unknown role token")
+    """CH-08 simple role tokens (app/auth.py). Returns (role, user_id); the user ID becomes the audit actor (DD-10)."""
+    who = auth.role_for_token(x_role_token)
+    if who is None:
+        raise ApiError(401, "UNAUTHENTICATED", "unknown role token")
+    return who
 
 
 def reviewer(who=Depends(staff)):

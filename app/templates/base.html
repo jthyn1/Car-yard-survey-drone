@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Car Yard Survey{% endblock %}</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; color: #1d2330; background: #f6f7f9; }
+  header { background: #243447; color: #fff; padding: 14px 28px; display: flex; justify-content: space-between; align-items: center; }
+  header a, header button { color: #fff; }
+  main { max-width: 1100px; margin: 24px auto; padding: 0 20px; }
+  h1 { font-size: 1.4rem; margin: 0; }
+  h2 { font-size: 1.15rem; }
+  table { width: 100%; border-collapse: collapse; background: #fff; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e3e6ea; vertical-align: top; }
+  th { background: #eef1f4; font-weight: 600; }
+  form.inline { display: inline; }
+  input, select, textarea { font: inherit; padding: 5px 7px; border: 1px solid #b8c0c9; border-radius: 4px; }
+  button { font: inherit; padding: 6px 14px; border: 0; border-radius: 4px; background: #2f6fde; color: #fff; cursor: pointer; }
+  button.secondary { background: #6b7684; }
+  button.danger { background: #b4413a; }
+  .note { color: #5a6573; font-size: 0.9rem; }
+  .msg { background: #e6f4ea; border: 1px solid #a7d7b4; padding: 8px 12px; border-radius: 4px; }
+  .err { background: #fbeaea; border: 1px solid #e3a7a3; padding: 8px 12px; border-radius: 4px; }
+  .flag { display: inline-block; background: #fff1d6; border: 1px solid #e8c37a; border-radius: 3px; padding: 1px 6px; margin: 1px; font-size: 0.8rem; }
+  .flag.BLIND_SAMPLE { background: #e7e9ff; border-color: #9fa6e8; }
+  .card { background: #fff; border: 1px solid #e3e6ea; border-radius: 6px; padding: 16px 20px; margin-bottom: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px 16px; }
+  .grid label { display: flex; flex-direction: column; font-size: 0.85rem; color: #5a6573; gap: 3px; }
+  img.frame { max-width: 100%; max-height: 360px; border: 1px solid #ccd; }
+</style>
+</head>
+<body>
+<header>{% block header %}<h1>Car Yard Survey</h1>{% endblock %}</header>
+<main>{% block content %}{% endblock %}</main>
+</body>
+</html>

@@ -153,6 +153,15 @@ WHERE visibility = 'active' AND basis IN ('human-approved', 'human-corrected');
 """
 
 
+def get_conn():
+    """FastAPI dependency: one connection per request."""
+    conn = connect()
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
 def connect(path=None):
     conn = sqlite3.connect(path or os.environ.get("DB_PATH", "data/app.db"), check_same_thread=False)
     conn.row_factory = sqlite3.Row

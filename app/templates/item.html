@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Review stall {{ item.stall_id }}{% endblock %}
+{% block header %}<h1>Stall {{ item.stall_id }}: {{ item.classification }}</h1><a href="/console">Back to queue</a>{% endblock %}
+{% block content %}
+{% if error %}<p class="err">{{ error }}</p>{% endif %}
+<div class="card">
+  <p>Priority {{ item.priority }} &middot; photo taken {{ item.capture_ts[:16].replace("T", " ") }} &middot; version {{ item.version }}
+  {% if item.hide_applied %}&middot; <strong>the published vehicle is hidden from customers until you decide</strong>{% endif %}</p>
+  <p>{% for f in item.flags %}<span class="flag {{ f }}">{{ f }}</span>{% endfor %}</p>
+  {% for view, image_id in item.images.items() %}
+    <figure><img class="frame" src="/console/images/{{ image_id }}" alt="{{ view }} view of stall {{ item.stall_id }}">
+    <figcaption class="note">{{ view }} view (faces and plates blacked out where detected)</figcaption></figure>
+  {% else %}<p class="note">No usable photo.</p>{% endfor %}
+</div>
+
+<div class="card">
+  <h2>What the AI proposed</h2>
+  {% if item.blind %}
+    <p><strong>Blind item.</strong> The AI's values are hidden so your judgment is independent. Enter what you see with Correct.</p>
+  {% elif item.recognition_error %}
+    <p class="err">Recognition failed: {{ item.recognition_error }}</p>
+  {% elif ai %}
+    <table>
+      <tr><th>Field</th><th>Value</th><th>Confidence (self-reported)</th></tr>
+      {% for name, fv in ai.items() %}
+      <tr><td>{{ name }}</td>
+          <td>{% if fv.value is mapping %}{{ fv.value.from }}–{{ fv.value.to }}{% else %}{{ fv.value }}{% endif %}</td>
+          <td>{{ "%.2f"|format(fv.confidence) if fv.confidence is not none else "—" }}</td></tr>
+      {% endfor %}
+    </table>
+  {% endif %}
+  {% if item.published %}
+    <h2>Currently published in this stall</h2>
+    <p>{{ item.published.make }} {{ item.published.model }}, {{ item.published.year_from }}–{{ item.published.year_to }},
+       {{ item.published.color }}, {{ item.published.condition }} &middot; {{ item.published.visibility }}
+       &middot; last verified {{ item.published.last_verified_at[:10] }}</p>
+  {% endif %}
+</div>
+
+<form method="post" class="card">
+  <h2>Your decision</h2>
+  <input type="hidden" name="action_id" value="{{ action_id }}">
+  <input type="hidden" name="expected_version" value="{{ item.version }}">
+  {% if "CORRECT" in allowed %}
+  <p class="note">For Correct: the vehicle as it really is. All six fields are needed.</p>
+  <div class="grid">
+    <label>Make <input name="make" value="{{ prefill.make or '' }}"></label>
+    <label>Model <input name="model" value="{{ prefill.model or '' }}"></label>
+    <label>Year from <input name="year_from" value="{{ prefill.year_from or '' }}" inputmode="numeric"></label>
+    <label>Year to <input name="year_to" value="{{ prefill.year_to or '' }}" inputmode="numeric"></label>
+    <label>Color <select name="color"><option value=""></option>
+      {% for c in colors %}<option {% if prefill.color == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+    <label>Condition <select name="condition"><option value=""></option>
+      {% for c in conditions %}<option {% if prefill.condition == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+  </div>
+  {% endif %}
+  <div class="grid" style="margin-top:12px">
+    <label>Reason (needed to reject or to bring a hidden vehicle back) <input name="reason_code" placeholder="e.g. CAR_STILL_THERE"></label>
+    <label>Comment <input name="comment"></label>
+  </div>
+  <p style="margin-top:14px">
+  {% for a in allowed %}
+    <button name="action" value="{{ a }}" class="{{ 'danger' if a in ('REJECT', 'CONFIRM_REMOVAL') else ('secondary' if a == 'REVERT_HIDE' else '') }}">{{ a.replace("_", " ").title() }}</button>
+  {% endfor %}
+  </p>
+</form>
+{% endblock %}

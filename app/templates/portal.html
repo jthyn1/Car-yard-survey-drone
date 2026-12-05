@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Vehicles in the yard{% endblock %}
+{% block header %}<h1>Vehicles in the yard</h1><span class="note" style="color:#cfd8e3">Every listing was checked by a person</span>{% endblock %}
+{% block content %}
+<form method="get" class="card grid">
+  <label>Make <input name="make" value="{{ make }}" placeholder="e.g. Honda"></label>
+  <label>Model <input name="model" value="{{ model }}" placeholder="e.g. Civic"></label>
+  <label>Year <input name="year" value="{{ year }}" placeholder="e.g. 2007" inputmode="numeric"></label>
+  <label>&nbsp;<button type="submit">Search</button></label>
+</form>
+{% if results %}
+<table>
+  <tr><th>Make</th><th>Model</th><th>Year</th><th>Color</th><th>Condition</th><th>Location</th><th>Last verified</th></tr>
+  {% for r in results %}
+  <tr><td>{{ r.make }}</td><td>{{ r.model }}</td><td>{{ r.year }}</td><td>{{ r.color }}</td>
+      <td>{{ r.condition }}</td><td>{{ r.location }}</td><td>{{ r.last_verified }}</td></tr>
+  {% endfor %}
+</table>
+<p class="note">{{ results|length }} vehicle(s). "Last verified" is the date of the survey photo a person reviewed. Call the counter to confirm before you drive out.</p>
+{% else %}
+<p class="card">No vehicles match. Try fewer filters.</p>
+{% endif %}
+{% endblock %}

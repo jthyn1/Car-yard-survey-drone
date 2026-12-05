@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Review console: sign in{% endblock %}
+{% block header %}<h1>Review console</h1>{% endblock %}
+{% block content %}
+{% if error %}<p class="err">{{ error }}</p>{% endif %}
+<form method="post" action="/console/login" class="card">
+  <label>Reviewer token <input name="token" type="password" autocomplete="off" required></label>
+  <button type="submit">Sign in</button>
+</form>
+{% endblock %}
